@@ -1,0 +1,3050 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>IYB Insta Pipeline – Admin</title>
+    <style>
+      :root {
+        --bg: #05070b;
+        --bg-alt: #0c0f18;
+        --panel: #111624;
+        --panel-soft: #151a28;
+        --border: #222838;
+        --border-soft: #1a2133;
+        --accent: #4f7fff;
+        --accent-soft: rgba(79, 127, 255, 0.16);
+        --accent-strong: rgba(79, 127, 255, 0.32);
+        --text: #f4f6ff;
+        --text-soft: #a4adc7;
+        --text-softer: #6b7390;
+        --danger: #ff4f6b;
+        --danger-soft: rgba(255, 79, 107, 0.16);
+        --success: #1db954;
+        --success-soft: rgba(29, 185, 84, 0.16);
+        --warning: #ffb347;
+        --warning-soft: rgba(255, 179, 71, 0.16);
+        --radius-lg: 14px;
+        --radius-md: 10px;
+        --radius-pill: 999px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: radial-gradient(circle at 0 0, #151b2c 0, #05070b 40%);
+        color: var(--text);
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+          sans-serif;
+        font-size: 14px;
+        height: 100vh;
+        display: flex;
+      }
+
+      #app {
+        display: flex;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Left column */
+
+      .sidebar {
+        width: 280px;
+        min-width: 200px;
+        max-width: 450px;
+        border-right: none;
+        position: relative;
+        background: linear-gradient(
+          180deg,
+          #090c14 0%,
+          #05070b 40%,
+          #05070b 100%
+        );
+        display: flex;
+        flex-direction: column;
+        padding: 10px 12px;
+      }
+
+      .sidebar-header {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      .sidebar-header h1 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--text-soft);
+      }
+
+      .filters-row {
+        display: flex;
+        gap: 6px;
+      }
+
+      .select {
+        flex: 1;
+        position: relative;
+      }
+
+      .select select {
+        width: 100%;
+        background: #060912;
+        border-radius: 999px;
+        border: 1px solid var(--border-soft);
+        color: var(--text-soft);
+        padding: 4px 22px 4px 10px;
+        font-size: 11px;
+        outline: none;
+        appearance: none;
+      }
+
+      .select::after {
+        content: '▾';
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 9px;
+        color: var(--text-softer);
+        pointer-events: none;
+      }
+
+      .candidate-list {
+        flex: 1;
+        overflow-y: auto;
+        margin-top: 6px;
+        padding-right: 6px;
+      }
+
+      .candidate-item {
+        padding: 14px 12px;
+        border-radius: 10px;
+        margin-bottom: 10px;
+        border: 1px solid var(--border);
+        border-bottom: 2px solid var(--border);
+        background: transparent;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .candidate-item:hover {
+        background: rgba(255, 255, 255, 0.02);
+        border-color: var(--border-soft);
+      }
+
+      .candidate-item.active {
+        background: radial-gradient(circle at 0 0, #24335a, #111624);
+        border-color: var(--accent);
+      }
+
+      .candidate-main {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1;
+        min-width: 0;
+      }
+
+      .candidate-title {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text);
+      }
+
+      .candidate-sub {
+        font-size: 11px;
+        color: var(--text-softer);
+      }
+
+      .candidate-dates {
+        font-size: 10px;
+        color: var(--text-softest);
+        margin-top: 4px;
+        line-height: 1.5;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .candidate-dates span {
+        white-space: nowrap;
+      }
+
+      .status-pill {
+        padding: 4px 10px;
+        border-radius: var(--radius-pill);
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+      }
+
+      .status-ready {
+        background: var(--accent-soft);
+        color: #bdd3ff;
+        border: 1px solid var(--accent-strong);
+      }
+
+      .status-locked {
+        background: var(--success-soft);
+        color: #bff4cd;
+        border: 1px solid rgba(29, 185, 84, 0.4);
+      }
+
+      .status-posted {
+        background: var(--warning-soft);
+        color: #ffe2b5;
+        border: 1px solid rgba(255, 179, 71, 0.4);
+      }
+
+      .status-other {
+        background: rgba(100, 110, 140, 0.2);
+        color: var(--text-soft);
+        border: 1px solid rgba(100, 110, 140, 0.4);
+      }
+
+      .candidate-menu-btn {
+        border: none;
+        background: transparent;
+        color: var(--text-softer);
+        cursor: pointer;
+        padding: 2px 4px;
+        font-size: 14px;
+        position: relative;
+      }
+
+      .candidate-menu-btn:hover {
+        color: var(--text-soft);
+      }
+
+      .dropdown-menu {
+        position: absolute;
+        top: calc(100% + 4px);
+        right: 0;
+        background: radial-gradient(circle at 0 0, #1a2133, #0c0f18);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 4px;
+        min-width: 140px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+        display: none;
+      }
+
+      .dropdown-menu.show {
+        display: block;
+      }
+
+      .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        color: var(--text);
+        background: transparent;
+        border: none;
+        width: 100%;
+        text-align: left;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+
+      .dropdown-item:hover {
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .dropdown-item.danger {
+        color: var(--danger);
+      }
+
+      .dropdown-item.danger:hover {
+        background: var(--danger-soft);
+      }
+
+      /* Center + right layout */
+
+      .main {
+        flex: 1;
+        display: flex;
+        flex-direction: row;
+        height: 100%;
+      }
+
+      .center-column {
+        flex: 1;
+        min-width: 400px;
+        border-right: none;
+        padding: 12px 14px 14px;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+
+      .right-column {
+        width: 340px;
+        min-width: 280px;
+        max-width: 500px;
+        padding: 12px 14px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .resize-handle {
+        width: 4px;
+        background: transparent;
+        cursor: col-resize;
+        position: relative;
+        flex-shrink: 0;
+        transition: background 0.15s ease;
+      }
+
+      .resize-handle:hover,
+      .resize-handle.dragging {
+        background: var(--accent);
+      }
+
+      .resize-handle::before {
+        content: '';
+        position: absolute;
+        left: -3px;
+        right: -3px;
+        top: 0;
+        bottom: 0;
+      }
+
+      .section-card {
+        border-radius: var(--radius-lg);
+        background: radial-gradient(circle at 0 0, #10172a, #080b14);
+        border: 1px solid var(--border);
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        color: var(--text-soft);
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+      }
+
+      .section-subtitle {
+        font-size: 11px;
+        color: var(--text-softer);
+      }
+
+      .photo-list {
+        margin-top: 6px;
+        border-radius: var(--radius-md);
+        background: #05070b;
+        border: 1px dashed var(--border-soft);
+        min-height: 220px;
+        padding: 8px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        overflow-y: auto;
+      }
+
+      .photo-item {
+        width: 132px;
+        border-radius: 10px;
+        border: 1px solid var(--border-soft);
+        background: #0c101c;
+        padding: 4px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        position: relative;
+      }
+
+      .photo-item.dragging {
+        opacity: 0.4;
+      }
+
+      .photo-thumb-wrapper {
+        border-radius: 7px;
+        overflow: hidden;
+        background: #05070b;
+        aspect-ratio: 4 / 5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .photo-thumb {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .photo-filename {
+        font-size: 10px;
+        color: var(--text-soft);
+        word-break: break-all;
+      }
+
+      .photo-remove {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        width: 18px;
+        height: 18px;
+        border-radius: 999px;
+        border: none;
+        background: rgba(5, 7, 11, 0.9);
+        color: var(--text-soft);
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      .photo-remove:hover {
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+
+      .add-strip {
+        margin-top: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .add-strip-title {
+        font-size: 11px;
+        color: var(--text-softer);
+      }
+
+      .add-strip-photos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        max-height: 300px;
+        overflow-y: auto;
+        padding-bottom: 4px;
+      }
+
+      .add-strip-item {
+        width: 80px;
+        flex-shrink: 0;
+        border-radius: 8px;
+        background: #05070b;
+        border: 1px dashed var(--border-soft);
+        cursor: grab;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 3px;
+        transition: all 0.2s;
+      }
+
+      .add-strip-item.dragging {
+        opacity: 0.5;
+        cursor: grabbing;
+      }
+
+      .add-strip-item:hover {
+        border-style: solid;
+        border-color: var(--accent);
+        background: #0b1020;
+      }
+
+      .add-strip-thumb {
+        border-radius: 6px;
+        overflow: hidden;
+        aspect-ratio: 4 / 5;
+        background: #101522;
+      }
+
+      .add-strip-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .add-strip-name {
+        font-size: 9px;
+        color: var(--text-softer);
+        word-break: break-all;
+      }
+
+      /* Right column controls */
+
+      .field-label {
+        font-size: 11px;
+        color: var(--text-soft);
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        margin-bottom: 3px;
+      }
+
+      textarea,
+      input[type='text'],
+      input[type='datetime-local'],
+      select.status-select {
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid var(--border-soft);
+        background: #05070b;
+        color: var(--text);
+        padding: 8px 10px;
+        font-size: 13px;
+        outline: none;
+        resize: vertical;
+      }
+
+      textarea:focus,
+      input[type='text']:focus,
+      input[type='datetime-local']:focus,
+      select.status-select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px var(--accent-soft);
+      }
+
+      /* Dark mode datetime-local picker styling */
+      input[type='datetime-local'] {
+        color-scheme: dark;
+        font-family: inherit;
+      }
+
+      input[type='datetime-local']::-webkit-calendar-picker-indicator {
+        cursor: pointer;
+        filter: invert(0.8);
+        opacity: 0.8;
+        padding: 4px;
+        border-radius: 4px;
+        transition: all 0.2s;
+      }
+
+      input[type='datetime-local']::-webkit-calendar-picker-indicator:hover {
+        opacity: 1;
+        filter: invert(1);
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      textarea {
+        min-height: 90px;
+      }
+
+      #captionInput {
+        min-height: 180px;
+      }
+
+      #hashtagsInput {
+        min-height: 80px;
+      }
+
+      .status-select {
+        appearance: none;
+      }
+
+      .buttons-row {
+        margin-top: auto;
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+
+      .btn {
+        border-radius: 999px;
+        border: 1px solid transparent;
+        padding: 7px 14px;
+        font-size: 12px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .btn-ghost {
+        background: rgba(255, 255, 255, 0.02);
+        color: var(--text-soft);
+        border-color: var(--border-soft);
+      }
+
+      .btn-ghost:hover {
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #4f7fff, #6c9bff);
+        color: #05070b;
+      }
+
+      .btn-primary:hover {
+        filter: brightness(1.05);
+      }
+
+      .btn-danger-outline {
+        background: transparent;
+        color: var(--danger);
+        border-color: var(--danger-soft);
+      }
+
+      .icon-btn {
+        background: var(--panel-soft);
+        border: 1px solid var(--border);
+        color: var(--text-soft);
+        padding: 6px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .icon-btn:hover {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        transform: scale(1.05);
+      }
+
+      .icon-btn:active {
+        transform: scale(0.95);
+      }
+
+      .icon-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+
+      .spinner {
+        animation: spin 1s linear infinite;
+      }
+
+      textarea.loading {
+        opacity: 0.5;
+        filter: blur(2px);
+        pointer-events: none;
+        transition: all 0.3s;
+      }
+
+      .char-counter {
+        font-size: 11px;
+        color: var(--text-softer);
+        text-align: right;
+        margin-top: -4px;
+      }
+
+      .char-counter.warning {
+        color: var(--warning);
+      }
+
+      .char-counter.danger {
+        color: var(--danger);
+      }
+
+      .loading-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(5, 7, 11, 0.85);
+        backdrop-filter: blur(4px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        border-radius: var(--radius-lg);
+      }
+
+      .loading-overlay.show {
+        display: flex;
+      }
+
+      .loading-spinner {
+        width: 40px;
+        height: 40px;
+        border: 3px solid var(--border);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+
+      .center-column {
+        position: relative;
+      }
+
+      .btn-danger-outline:hover {
+        background: var(--danger-soft);
+      }
+
+      .header-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 6px;
+      }
+
+      .header-title {
+        font-size: 16px;
+        font-weight: 500;
+      }
+
+      .header-subtitle {
+        font-size: 11px;
+        color: var(--text-softer);
+      }
+
+      .pill-small {
+        border-radius: var(--radius-pill);
+        padding: 3px 8px;
+        font-size: 10px;
+        border: 1px solid var(--border-soft);
+        color: var(--text-softer);
+      }
+
+      .empty-state {
+        font-size: 12px;
+        color: var(--text-softer);
+        margin-top: 30px;
+        text-align: center;
+      }
+
+      /* Lightbox */
+      .lightbox {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.92);
+        z-index: 10000;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+
+      .lightbox.show {
+        display: flex;
+      }
+
+      .lightbox-content {
+        max-width: 95vw;
+        max-height: 95vh;
+        position: relative;
+      }
+
+      .lightbox-img {
+        max-width: 100%;
+        max-height: 95vh;
+        display: block;
+        border-radius: 8px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+      }
+
+      .lightbox-close {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: rgba(0, 0, 0, 0.6);
+        border: 1px solid var(--border);
+        color: white;
+        font-size: 24px;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        z-index: 10001;
+      }
+
+      .lightbox-close:hover {
+        background: rgba(255, 255, 255, 0.1);
+        transform: scale(1.1);
+      }
+
+      .lightbox-nav {
+        position: fixed;
+        top: 50%;
+        transform: translateY(-50%);
+        background: rgba(0, 0, 0, 0.6);
+        border: 1px solid var(--border);
+        color: white;
+        font-size: 28px;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        z-index: 10001;
+        user-select: none;
+      }
+
+      .lightbox-nav:hover {
+        background: rgba(255, 255, 255, 0.1);
+        transform: translateY(-50%) scale(1.1);
+      }
+
+      .lightbox-nav.disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+
+      .lightbox-nav.disabled:hover {
+        background: rgba(0, 0, 0, 0.6);
+        transform: translateY(-50%);
+      }
+
+      .lightbox-nav-left {
+        left: 30px;
+      }
+
+      .lightbox-nav-right {
+        right: 30px;
+      }
+
+      .lightbox-action {
+        position: fixed;
+        bottom: 40px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 999px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+        z-index: 10001;
+        box-shadow: 0 4px 12px rgba(79, 127, 255, 0.4);
+      }
+
+      .lightbox-action:hover {
+        background: #6c9bff;
+        transform: translateX(-50%) scale(1.05);
+      }
+
+      .lightbox-action:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .lightbox-action.added {
+        background: var(--success);
+        pointer-events: none;
+      }
+
+      .hint {
+        font-size: 11px;
+        color: var(--text-softer);
+      }
+
+      /* Instagram Preview */
+      .insta-preview-container {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 12px;
+      }
+
+      .insta-post-preview {
+        flex: 1;
+        max-width: 500px;
+        background: #000;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+      }
+
+      .insta-header {
+        display: flex;
+        align-items: center;
+        padding: 12px;
+        background: #000;
+        gap: 10px;
+      }
+
+      .insta-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: 600;
+        color: white;
+      }
+
+      .insta-username {
+        font-size: 14px;
+        font-weight: 600;
+        color: white;
+      }
+
+      .insta-carousel {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1;
+        background: #000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        max-height: 500px;
+        transition: aspect-ratio 0.3s ease;
+      }
+
+      .insta-carousel.ratio-square {
+        aspect-ratio: 1 / 1;
+      }
+
+      .insta-carousel.ratio-portrait {
+        aspect-ratio: 4 / 5;
+      }
+
+      .insta-carousel.ratio-landscape {
+        aspect-ratio: 1.91 / 1;
+      }
+
+      .insta-carousel-track {
+        display: flex;
+        width: 100%;
+        height: 100%;
+        transition: transform 0.3s ease;
+      }
+
+      .insta-carousel-item {
+        min-width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .insta-carousel-item img {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        max-width: none;
+        max-height: none;
+        width: auto;
+        height: auto;
+        min-width: 100%;
+        min-height: 100%;
+        object-fit: cover;
+        transition: transform 0.2s ease;
+        transform-origin: center center;
+      }
+
+      .insta-carousel-item.adjustable {
+        cursor: move;
+        position: relative;
+      }
+
+      .insta-carousel-item.adjustable::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        border: 2px dashed rgba(100, 150, 255, 0.5);
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s;
+        z-index: 10;
+      }
+
+      .insta-carousel-item.adjustable:hover::before {
+        opacity: 1;
+      }
+
+      .insta-carousel-item.adjustable::after {
+        content: '⤡ Drag to reposition';
+        position: absolute;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.7);
+        color: white;
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 11px;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s;
+        z-index: 11;
+      }
+
+      .insta-carousel-item.adjustable:hover::after {
+        opacity: 1;
+      }
+
+      .aspect-ratio-selector {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        display: flex;
+        gap: 4px;
+        z-index: 10;
+        background: rgba(0, 0, 0, 0.7);
+        padding: 4px;
+        border-radius: 6px;
+      }
+
+      .aspect-btn {
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        padding: 4px 8px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 10px;
+        font-weight: 600;
+        transition: all 0.2s;
+      }
+
+      .aspect-btn:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+
+      .aspect-btn.active {
+        background: #0095f6;
+        border-color: #0095f6;
+      }
+
+      .position-controls {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        display: flex;
+        gap: 4px;
+        z-index: 10;
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+
+      .insta-carousel:hover .position-controls {
+        opacity: 1;
+      }
+
+      .position-btn {
+        background: rgba(0, 0, 0, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+        width: 28px;
+        height: 28px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+      }
+
+      .position-btn:hover {
+        background: rgba(0, 0, 0, 0.9);
+        border-color: var(--accent);
+      }
+
+      .insta-carousel-dots {
+        position: absolute;
+        bottom: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 4px;
+        padding: 6px 10px;
+        background: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(4px);
+        border-radius: 12px;
+      }
+
+      .insta-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.5);
+        transition: all 0.2s;
+      }
+
+      .insta-dot.active {
+        background: rgba(255, 255, 255, 1);
+        transform: scale(1.2);
+      }
+
+      .insta-actions {
+        display: flex;
+        gap: 12px;
+        padding: 12px;
+        background: #000;
+      }
+
+      .insta-icon {
+        font-size: 22px;
+        color: white;
+        cursor: pointer;
+      }
+
+      .insta-caption {
+        padding: 0 12px 12px;
+        background: #000;
+      }
+
+      .insta-caption-username {
+        font-weight: 600;
+        color: white;
+        margin-right: 6px;
+        font-size: 14px;
+      }
+
+      .insta-caption-text {
+        color: white;
+        font-size: 14px;
+        line-height: 1.4;
+        word-break: break-word;
+      }
+
+      .insta-feed-preview {
+        width: 280px;
+        flex-shrink: 0;
+        background: #000;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .insta-feed-title {
+        color: var(--text-soft);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        text-align: center;
+        margin-bottom: 4px;
+      }
+
+      .insta-feed-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 3px;
+      }
+
+      .insta-feed-item {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1; /* Instagram grid is always square */
+        overflow: hidden;
+        cursor: pointer;
+        background: #000; /* Pure black like Instagram */
+        border: 1px solid var(--border-soft);
+      }
+
+      .insta-feed-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .insta-feed-item.current img {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: auto;
+        height: auto;
+        min-width: 100%;
+        min-height: 100%;
+        max-width: none;
+        max-height: none;
+        object-fit: cover;
+        transform: translate(-50%, -50%);
+        transform-origin: center center;
+        will-change: transform;
+      }
+
+      .insta-feed-item.current {
+        box-shadow: inset 0 0 0 2px var(--accent);
+        z-index: 1;
+      }
+
+      .insta-feed-item.placeholder {
+        filter: grayscale(100%) blur(2px) brightness(0.5);
+      }
+
+      .insta-feed-multi-icon {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        color: white;
+        font-size: 16px;
+        filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
+      }
+
+      .insta-feed-item.placeholder .insta-feed-multi-icon {
+        display: none !important;
+      }
+
+      .insta-feed-grid .insta-feed-multi-icon {
+        display: none;
+      }
+
+      .insta-feed-item.current .insta-feed-multi-icon {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <div class="sidebar-header">
+          <h1>Post Candidates</h1>
+          <div class="filters-row">
+            <div class="select">
+              <select id="statusFilter">
+                <option value="ALL">Status: All</option>
+                <option value="ready_for_review">Ready for Review</option>
+                <option value="locked">Locked</option>
+                <option value="posted">Posted</option>
+              </select>
+            </div>
+            <div class="select">
+              <select id="venueFilter">
+                <option value="ALL">Venue: All</option>
+              </select>
+            </div>
+          </div>
+          <div class="filters-row" style="margin-top: 6px;">
+            <div class="select">
+              <select id="sortFilter">
+                <option value="created_desc">Sort: Newest Created</option>
+                <option value="created_asc">Sort: Oldest Created</option>
+                <option value="scheduled_desc">Sort: Scheduled (Latest)</option>
+                <option value="scheduled_asc">Sort: Scheduled (Earliest)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="candidateList" class="candidate-list"></div>
+      </div>
+
+      <!-- Resize handle 1 -->
+      <div class="resize-handle" id="resizeHandle1"></div>
+
+      <!-- Main -->
+      <div class="main">
+        <!-- Center -->
+        <div class="center-column">
+          <div class="loading-overlay" id="centerLoadingOverlay">
+            <div class="loading-spinner"></div>
+          </div>
+          <div class="header-bar">
+            <div>
+              <div class="header-title" id="showTitle">Select a post</div>
+              <div class="header-subtitle" id="showSubtitle">
+                Post candidates will appear here.
+              </div>
+            </div>
+            <span class="pill-small" id="showStatusPill">–</span>
+          </div>
+
+          <!-- Instagram Preview -->
+          <div id="instaPreviewWrapper" style="display: none;">
+            <div class="insta-preview-container">
+              <!-- Main Post Preview -->
+              <div class="insta-post-preview">
+                <div class="insta-header">
+                  <div class="insta-avatar">IYB</div>
+                  <div class="insta-username">inyourbones</div>
+                </div>
+                <div class="insta-carousel ratio-square">
+                  <div class="aspect-ratio-selector">
+                    <button class="aspect-btn active" data-ratio="square">1:1</button>
+                    <button class="aspect-btn" data-ratio="portrait">4:5</button>
+                    <button class="aspect-btn" data-ratio="landscape">16:9</button>
+                  </div>
+                  <div class="position-controls">
+                    <button class="position-btn" id="zoomInBtn" title="Zoom in">+</button>
+                    <button class="position-btn" id="zoomOutBtn" title="Zoom out">−</button>
+                    <button class="position-btn" id="fitBtn" title="Fit to frame">⊡</button>
+                    <button class="position-btn" id="fillBtn" title="Fill frame">⊞</button>
+                  </div>
+                  <div class="insta-carousel-track" id="instaCarouselTrack"></div>
+                  <div class="insta-carousel-dots" id="instaCarouselDots"></div>
+                </div>
+                <div class="insta-actions">
+                  <span class="insta-icon">♡</span>
+                  <span class="insta-icon">💬</span>
+                  <span class="insta-icon">✈</span>
+                </div>
+                <div class="insta-caption">
+                  <span class="insta-caption-username">inyourbones</span>
+                  <span class="insta-caption-text" id="instaCaptionText">Caption will appear here...</span>
+                </div>
+              </div>
+
+              <!-- Feed Preview -->
+              <div class="insta-feed-preview">
+                <div class="insta-feed-title">Profile Grid</div>
+                <div class="insta-feed-grid" id="instaFeedGrid">
+                  <!-- Grid items populated by JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card" style="flex: 1; min-height: 0">
+            <div class="section-header">
+              <div>
+                Carousel Photos
+                <span class="section-subtitle" id="photoCountLabel">
+                  (drag to reorder)
+                </span>
+              </div>
+              <button
+                id="addFromShowBtn"
+                class="btn btn-ghost"
+                style="padding: 4px 10px; font-size: 11px"
+              >
+                Add photo from show
+              </button>
+            </div>
+            <div id="photoList" class="photo-list">
+              <div class="empty-state">
+                No photos selected yet.<br />Choose a post candidate from the
+                left.
+              </div>
+            </div>
+
+            <div id="addStrip" class="add-strip" style="display: none">
+              <div class="add-strip-title">
+                Add more from this show (drag up to carousel or click to view)
+              </div>
+              <div id="addStripPhotos" class="add-strip-photos"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resize handle 2 -->
+        <div class="resize-handle" id="resizeHandle2"></div>
+
+        <!-- Right -->
+        <div class="right-column">
+          <div class="section-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <div class="field-label">Caption</div>
+              <button id="refreshCaptionBtn" class="icon-btn" title="Regenerate caption with AI">
+                🔄
+              </button>
+            </div>
+            <textarea id="captionInput"></textarea>
+            <div id="captionCharCounter" class="char-counter">0 / 2200</div>
+          </div>
+
+          <div class="section-card">
+            <div class="field-label">Hashtags</div>
+            <textarea id="hashtagsInput"></textarea>
+          </div>
+
+          <div class="section-card">
+            <div class="field-label">Proposed Post Time</div>
+            <input
+              type="datetime-local"
+              id="postTimeInput"
+            />
+            <div style="display: flex; gap: 6px; margin-top: 6px;">
+              <button id="setNowBtn" class="btn btn-ghost" style="flex: 1;">Now</button>
+              <button id="clearTimeBtn" class="btn btn-ghost" style="flex: 1;">Clear</button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="field-label">Status</div>
+            <select id="statusInput" class="status-select">
+              <option value="ready_for_review">Ready for Review</option>
+              <option value="locked">Locked</option>
+              <option value="posted">Posted</option>
+            </select>
+            <div class="hint" style="margin-top: 6px">
+              “Locked” means this post is ready to go at the scheduled time.
+            </div>
+          </div>
+
+          <div class="buttons-row">
+            <button id="deleteBtn" class="btn btn-danger-outline">
+              Delete
+            </button>
+            <button id="lockBtn" class="btn btn-ghost">Lock In</button>
+            <button id="saveBtn" class="btn btn-primary">Save Changes</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lightbox -->
+    <div id="lightbox" class="lightbox">
+      <button class="lightbox-close" id="lightboxClose">×</button>
+      <button class="lightbox-nav lightbox-nav-left" id="lightboxNavLeft">‹</button>
+      <button class="lightbox-nav lightbox-nav-right" id="lightboxNavRight">›</button>
+      <button class="lightbox-action" id="lightboxAddBtn" style="display: none;">Add to Carousel</button>
+      <div class="lightbox-content">
+        <img id="lightboxImg" class="lightbox-img" src="" alt="Full resolution" />
+      </div>
+    </div>
+
+    <script>
+      // ---------- Types (JS-side) ----------
+      /**
+       * Candidate summary from /api/post-candidates
+       * { id, show_id, status, proposed_post_time, caption_draft, hashtags, created_at, show, artist }
+       */
+
+      let allCandidates = [];
+      let selectedStatus = 'ALL';
+      let selectedVenue = 'ALL';
+      let selectedSort = 'created_desc';
+
+      let currentCandidateId = null;
+      let currentDetail = null; // full payload from /api/post-candidates/:id
+
+      // Lightbox navigation state
+      let lightboxPhotos = [];
+      let lightboxCurrentIndex = -1;
+
+      const candidateListEl = document.getElementById('candidateList');
+      const statusFilterEl = document.getElementById('statusFilter');
+      const venueFilterEl = document.getElementById('venueFilter');
+      const sortFilterEl = document.getElementById('sortFilter');
+
+      const showTitleEl = document.getElementById('showTitle');
+      const showSubtitleEl = document.getElementById('showSubtitle');
+      const showStatusPillEl = document.getElementById('showStatusPill');
+
+      const photoListEl = document.getElementById('photoList');
+      const photoCountLabelEl = document.getElementById('photoCountLabel');
+      const addFromShowBtn = document.getElementById('addFromShowBtn');
+      const addStripEl = document.getElementById('addStrip');
+      const addStripPhotosEl = document.getElementById('addStripPhotos');
+
+      const captionInput = document.getElementById('captionInput');
+      const hashtagsInput = document.getElementById('hashtagsInput');
+      const postTimeInput = document.getElementById('postTimeInput');
+      const statusInput = document.getElementById('statusInput');
+      const captionCharCounter = document.getElementById('captionCharCounter');
+
+      // Track changes to text inputs
+      hashtagsInput.addEventListener('input', () => hasUnsavedChanges = true);
+      postTimeInput.addEventListener('change', () => hasUnsavedChanges = true);
+      statusInput.addEventListener('change', () => hasUnsavedChanges = true);
+
+      // Post time helper buttons
+      document.getElementById('setNowBtn').addEventListener('click', () => {
+        const now = new Date();
+        // Format as YYYY-MM-DDTHH:MM for datetime-local input
+        const formatted = now.getFullYear() + '-' + 
+          String(now.getMonth() + 1).padStart(2, '0') + '-' + 
+          String(now.getDate()).padStart(2, '0') + 'T' + 
+          String(now.getHours()).padStart(2, '0') + ':' + 
+          String(now.getMinutes()).padStart(2, '0');
+        postTimeInput.value = formatted;
+        hasUnsavedChanges = true;
+      });
+
+      document.getElementById('clearTimeBtn').addEventListener('click', () => {
+        postTimeInput.value = '';
+        hasUnsavedChanges = true;
+      });
+
+      const saveBtn = document.getElementById('saveBtn');
+      const lockBtn = document.getElementById('lockBtn');
+      const deleteBtn = document.getElementById('deleteBtn');
+
+      // Instagram caption limit is 2,200 characters
+      const INSTAGRAM_CAPTION_LIMIT = 2200;
+
+      function updateCaptionCounter() {
+        const length = captionInput.value.length;
+        captionCharCounter.textContent = `${length} / ${INSTAGRAM_CAPTION_LIMIT}`;
+        
+        captionCharCounter.classList.remove('warning', 'danger');
+        if (length > INSTAGRAM_CAPTION_LIMIT) {
+          captionCharCounter.classList.add('danger');
+        } else if (length > INSTAGRAM_CAPTION_LIMIT * 0.9) {
+          captionCharCounter.classList.add('warning');
+        }
+      }
+
+      captionInput.addEventListener('input', updateCaptionCounter);
+
+      // Resize handles
+      const resizeHandle1 = document.getElementById('resizeHandle1');
+      const resizeHandle2 = document.getElementById('resizeHandle2');
+      const sidebarEl = document.querySelector('.sidebar');
+      const centerColumnEl = document.querySelector('.center-column');
+      const rightColumnEl = document.querySelector('.right-column');
+
+      // Lightbox
+      const lightboxEl = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxClose = document.getElementById('lightboxClose');
+      const lightboxAddBtn = document.getElementById('lightboxAddBtn');
+
+      // ---------- Lightbox functionality ----------
+
+      function openLightbox(imageUrl, photos = [], index = -1) {
+        lightboxPhotos = photos;
+        lightboxCurrentIndex = index;
+        
+        lightboxImg.src = imageUrl;
+        lightboxEl.classList.add('show');
+        updateLightboxNav();
+        updateLightboxAddButton();
+      }
+
+      function closeLightbox() {
+        lightboxEl.classList.remove('show');
+        lightboxImg.src = '';
+        lightboxPhotos = [];
+        lightboxCurrentIndex = -1;
+      }
+
+      function showNextPhoto() {
+        if (lightboxCurrentIndex >= 0 && lightboxCurrentIndex < lightboxPhotos.length - 1) {
+          lightboxCurrentIndex++;
+          const photo = lightboxPhotos[lightboxCurrentIndex];
+          lightboxImg.src = photo.image_url || buildThumbUrl(photo);
+          updateLightboxNav();
+          updateLightboxAddButton();
+        }
+      }
+
+      function showPrevPhoto() {
+        if (lightboxCurrentIndex > 0) {
+          lightboxCurrentIndex--;
+          const photo = lightboxPhotos[lightboxCurrentIndex];
+          lightboxImg.src = photo.image_url || buildThumbUrl(photo);
+          updateLightboxNav();
+          updateLightboxAddButton();
+        }
+      }
+
+      function updateLightboxNav() {
+        const leftNav = document.getElementById('lightboxNavLeft');
+        const rightNav = document.getElementById('lightboxNavRight');
+        
+        if (lightboxPhotos.length <= 1 || lightboxCurrentIndex < 0) {
+          leftNav.style.display = 'none';
+          rightNav.style.display = 'none';
+        } else {
+          leftNav.style.display = 'flex';
+          rightNav.style.display = 'flex';
+          
+          if (lightboxCurrentIndex <= 0) {
+            leftNav.classList.add('disabled');
+          } else {
+            leftNav.classList.remove('disabled');
+          }
+          
+          if (lightboxCurrentIndex >= lightboxPhotos.length - 1) {
+            rightNav.classList.add('disabled');
+          } else {
+            rightNav.classList.remove('disabled');
+          }
+        }
+      }
+
+      function updateLightboxAddButton() {
+        // Show add button only if we have a valid photo and candidate
+        if (lightboxCurrentIndex >= 0 && lightboxPhotos.length > 0 && currentDetail) {
+          const photo = lightboxPhotos[lightboxCurrentIndex];
+          const chosenIds = currentDetail.chosen_photo_ids || [];
+          const isAlreadyInCarousel = chosenIds.includes(photo.id);
+          
+          lightboxAddBtn.style.display = 'block';
+          lightboxAddBtn.classList.remove('added');
+          
+          if (isAlreadyInCarousel) {
+            lightboxAddBtn.textContent = '✓ Already in Carousel';
+            lightboxAddBtn.classList.add('added');
+          } else {
+            lightboxAddBtn.textContent = 'Add to Carousel';
+          }
+        } else {
+          lightboxAddBtn.style.display = 'none';
+        }
+      }
+
+      lightboxEl.addEventListener('click', (e) => {
+        if (e.target === lightboxEl) {
+          closeLightbox();
+        }
+      });
+
+      lightboxClose.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeLightbox();
+      });
+
+      document.getElementById('lightboxNavLeft').addEventListener('click', (e) => {
+        e.stopPropagation();
+        showPrevPhoto();
+      });
+
+      document.getElementById('lightboxNavRight').addEventListener('click', (e) => {
+        e.stopPropagation();
+        showNextPhoto();
+      });
+
+      lightboxAddBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        if (lightboxCurrentIndex >= 0 && lightboxPhotos.length > 0) {
+          const photo = lightboxPhotos[lightboxCurrentIndex];
+          const chosenIds = currentDetail.chosen_photo_ids || [];
+          
+          if (!chosenIds.includes(photo.id)) {
+            await addPhotoToCandidate(photo.id);
+            updateLightboxAddButton();
+          }
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (lightboxEl.classList.contains('show')) {
+          if (e.key === 'Escape') {
+            closeLightbox();
+          } else if (e.key === 'ArrowLeft') {
+            showPrevPhoto();
+          } else if (e.key === 'ArrowRight') {
+            showNextPhoto();
+          }
+        }
+      });
+
+      // ---------- Resize functionality ----------
+
+      function initResize() {
+        let isResizing = false;
+        let currentHandle = null;
+        let startX = 0;
+        let startWidth = 0;
+
+        function startResize(e, handle) {
+          isResizing = true;
+          currentHandle = handle;
+          startX = e.clientX;
+          handle.classList.add('dragging');
+          document.body.style.cursor = 'col-resize';
+          document.body.style.userSelect = 'none';
+
+          if (handle === resizeHandle1) {
+            startWidth = sidebarEl.offsetWidth;
+          } else {
+            startWidth = rightColumnEl.offsetWidth;
+          }
+
+          e.preventDefault();
+        }
+
+        function doResize(e) {
+          if (!isResizing) return;
+
+          if (currentHandle === resizeHandle1) {
+            const delta = e.clientX - startX;
+            const newWidth = startWidth + delta;
+            const minWidth = 200;
+            const maxWidth = 450;
+            sidebarEl.style.width = Math.max(minWidth, Math.min(maxWidth, newWidth)) + 'px';
+          } else if (currentHandle === resizeHandle2) {
+            const delta = startX - e.clientX;
+            const newWidth = startWidth + delta;
+            const minWidth = 280;
+            const maxWidth = 500;
+            rightColumnEl.style.width = Math.max(minWidth, Math.min(maxWidth, newWidth)) + 'px';
+          }
+        }
+
+        function stopResize() {
+          if (!isResizing) return;
+          isResizing = false;
+          if (currentHandle) {
+            currentHandle.classList.remove('dragging');
+          }
+          currentHandle = null;
+          document.body.style.cursor = '';
+          document.body.style.userSelect = '';
+        }
+
+        resizeHandle1.addEventListener('mousedown', (e) => startResize(e, resizeHandle1));
+        resizeHandle2.addEventListener('mousedown', (e) => startResize(e, resizeHandle2));
+        document.addEventListener('mousemove', doResize);
+        document.addEventListener('mouseup', stopResize);
+      }
+
+      // ---------- Instagram Preview Image Positioning ----------
+
+      let imagePositions = {}; // { photoId: { scale, x, y } }
+      let currentDragPhoto = null;
+      let currentAspectRatio = 'square'; // square, portrait, landscape
+      let hasUnsavedChanges = false;
+      let currentCarouselIndex = 0; // Track which slide is currently visible
+
+      function initImagePositioning(item, img, photoId) {
+        // Check if we have a saved position from DB
+        const hasSavedPosition = imagePositions[photoId] && 
+          (imagePositions[photoId].scale !== 1 || 
+           imagePositions[photoId].x !== 0 || 
+           imagePositions[photoId].y !== 0);
+        
+        // Only initialize if position doesn't exist (new photo or not loaded from DB)
+        if (!imagePositions[photoId]) {
+          imagePositions[photoId] = { scale: 1, x: 0, y: 0 };
+        }
+
+        const pos = imagePositions[photoId];
+        
+        // Always wait for image to load before applying transform
+        img.addEventListener('load', () => {
+          if (!hasSavedPosition) {
+            // New photo: calculate fill scale (cover container)
+            const containerWidth = item.offsetWidth;
+            const containerHeight = item.offsetHeight;
+            const imgWidth = img.naturalWidth;
+            const imgHeight = img.naturalHeight;
+            
+            const scaleX = containerWidth / imgWidth;
+            const scaleY = containerHeight / imgHeight;
+            const fillScale = Math.max(scaleX, scaleY);
+            
+            pos.scale = fillScale;
+          }
+          // Apply saved or calculated position
+          updateImageTransform(img, pos);
+          updateFeedGridPosition(photoId);
+        });
+
+        item.classList.add('adjustable');
+
+        let isDragging = false;
+        let startX, startY, initialX, initialY;
+
+        item.addEventListener('mousedown', (e) => {
+          if (e.target !== item && e.target !== img) return;
+          isDragging = true;
+          startX = e.clientX;
+          startY = e.clientY;
+          initialX = pos.x;
+          initialY = pos.y;
+          e.preventDefault();
+        });
+
+        document.addEventListener('mousemove', (e) => {
+          if (!isDragging) return;
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          
+          // Allow free dragging to position image anywhere (can show edges/borders)
+          pos.x = initialX + dx;
+          pos.y = initialY + dy;
+          
+          updateImageTransform(img, pos);
+          updateFeedGridPosition(photoId);
+          hasUnsavedChanges = true;
+        });
+
+        document.addEventListener('mouseup', () => {
+          isDragging = false;
+        });
+
+        // Zoom with mouse wheel
+        item.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const delta = e.deltaY > 0 ? -0.1 : 0.1;
+          
+          // Calculate minimum scale to fill container (prevent blank space)
+          const containerWidth = item.offsetWidth;
+          const containerHeight = item.offsetHeight;
+          const imgWidth = img.naturalWidth;
+          const imgHeight = img.naturalHeight;
+          const scaleX = containerWidth / imgWidth;
+          const scaleY = containerHeight / imgHeight;
+          const minScale = Math.max(scaleX, scaleY);
+          
+          const newScale = Math.max(minScale, Math.min(5, pos.scale + delta));
+          
+          // Adjust position to keep centered content in view
+          const scaleDiff = newScale / pos.scale;
+          pos.x *= scaleDiff;
+          pos.y *= scaleDiff;
+          pos.scale = newScale;
+          hasUnsavedChanges = true;
+          
+          // Calculate rendered dimensions and re-clamp position
+          const imgAspect = imgWidth / imgHeight;
+          const containerAspect = containerWidth / containerHeight;
+          let renderedWidth, renderedHeight;
+          
+          if (imgAspect > containerAspect) {
+            renderedWidth = containerWidth;
+            renderedHeight = containerWidth / imgAspect;
+          } else {
+            renderedHeight = containerHeight;
+            renderedWidth = containerHeight * imgAspect;
+          }
+          
+          const scaledWidth = renderedWidth * pos.scale;
+          const scaledHeight = renderedHeight * pos.scale;
+          const maxX = Math.max(0, (scaledWidth - containerWidth) / 2);
+          const maxY = Math.max(0, (scaledHeight - containerHeight) / 2);
+          pos.x = Math.max(-maxX, Math.min(maxX, pos.x));
+          pos.y = Math.max(-maxY, Math.min(maxY, pos.y));
+          
+          updateImageTransform(img, pos);
+          updateFeedGridPosition(photoId);
+        });
+      }
+
+      function updateFeedGridPosition(photoId) {
+        // Only update grid if we're editing the first photo (what appears in profile)
+        const firstPhoto = currentDetail?.photos?.[0];
+        if (!firstPhoto || photoId !== firstPhoto.id) return;
+        
+        // Update the feed grid preview to match main preview position
+        const gridImg = document.querySelector('.insta-feed-item.current img');
+        const gridItem = document.querySelector('.insta-feed-item.current');
+        const mainCarouselItem = document.querySelector('.insta-carousel-item');
+        const mainImg = mainCarouselItem?.querySelector('img');
+        
+        if (gridImg && gridItem && mainCarouselItem && mainImg && imagePositions[photoId]) {
+          const pos = imagePositions[photoId];
+          
+          const gridSize = gridItem.offsetWidth;
+          const mainSize = mainCarouselItem.offsetWidth;
+          const containerRatio = gridSize / mainSize;
+          
+          // With object-fit: cover + min-width/min-height: 100%, both images fill their containers
+          // The transform scale is additional on top of that
+          // Since we're using different resolution images (2048px vs 256px), we need to account for this
+          
+          // The key insight: pos.scale was calculated as containerSize / naturalSize for the main image
+          // For the grid, we need the equivalent scale for its natural size
+          // If main: scale = 438/2048 = 0.214, grid needs: 83/256 = 0.324 to show same crop
+          // Ratio: (83/256) / (438/2048) = (83/256) * (2048/438) = 83*2048 / (256*438)
+          
+          const gridTargetScale = (gridSize * mainImg.naturalWidth) / (mainSize * gridImg.naturalWidth);
+          const adjustedScale = pos.scale * gridTargetScale;
+          
+          // Scale pixel offsets proportionally
+          const scaledX = pos.x * containerRatio;
+          const scaledY = pos.y * containerRatio;
+          
+          gridImg.style.transform = `translate(calc(-50% + ${scaledX}px), calc(-50% + ${scaledY}px)) scale(${adjustedScale})`;
+        }
+      }
+
+      function updateImageTransform(img, pos) {
+        img.style.transform = `translate(calc(-50% + ${pos.x}px), calc(-50% + ${pos.y}px)) scale(${pos.scale})`;
+      }
+
+      function zoomImage(photoId, delta) {
+        const pos = imagePositions[photoId];
+        if (!pos) return;
+        
+        const item = document.querySelector(`[data-photo-id="${photoId}"]`);
+        const img = item?.querySelector('img');
+        if (!img || !item) return;
+        
+        // Allow zooming out below 1.0 to show edges/borders
+        const containerWidth = item.offsetWidth;
+        const containerHeight = item.offsetHeight;
+        const minScale = 0.1; // Allow zooming way out to show full image with borders
+        
+        const newScale = Math.max(minScale, Math.min(5, pos.scale + delta));
+        
+        // Adjust position to keep centered content in view when zooming
+        const scaleDiff = newScale / pos.scale;
+        pos.x *= scaleDiff;
+        pos.y *= scaleDiff;
+        pos.scale = newScale;
+        
+        // Don't restrict position - allow showing edges and borders
+        hasUnsavedChanges = true;
+        
+        updateImageTransform(img, pos);
+        updateFeedGridPosition(photoId);
+      }
+
+      function fitImage(photoId) {
+        const pos = imagePositions[photoId];
+        if (!pos) return;
+        const item = document.querySelector(`[data-photo-id="${photoId}"]`);
+        const img = item?.querySelector('img');
+        if (!img || !item) return;
+        
+        const containerWidth = item.offsetWidth;
+        const containerHeight = item.offsetHeight;
+        const imgWidth = img.naturalWidth;
+        const imgHeight = img.naturalHeight;
+        
+        // Calculate scale to fit entire image in container
+        const imgAspect = imgWidth / imgHeight;
+        const containerAspect = containerWidth / containerHeight;
+        
+        // Fit means show entire image - scale down if needed
+        const scaleX = containerWidth / imgWidth;
+        const scaleY = containerHeight / imgHeight;
+        pos.scale = Math.min(scaleX, scaleY); // Use minimum to fit fully
+        pos.x = 0;
+        pos.y = 0;
+        hasUnsavedChanges = true;
+        updateImageTransform(img, pos);
+        updateFeedGridPosition(photoId);
+      }
+
+      function fillImage(photoId) {
+        const pos = imagePositions[photoId];
+        if (!pos) return;
+        const item = document.querySelector(`[data-photo-id="${photoId}"]`);
+        const img = item?.querySelector('img');
+        if (!img || !item) return;
+        
+        const containerWidth = item.offsetWidth;
+        const containerHeight = item.offsetHeight;
+        const imgWidth = img.naturalWidth;
+        const imgHeight = img.naturalHeight;
+        
+        // Fill means cover the container completely (like object-fit: cover)
+        const scaleX = containerWidth / imgWidth;
+        const scaleY = containerHeight / imgHeight;
+        pos.scale = Math.max(scaleX, scaleY); // Use maximum to fill completely
+        pos.x = 0;
+        pos.y = 0;
+        hasUnsavedChanges = true;
+        updateImageTransform(img, pos);
+        updateFeedGridPosition(photoId);
+      }
+
+      document.getElementById('zoomInBtn').addEventListener('click', () => {
+        const track = document.getElementById('instaCarouselTrack');
+        const currentIndex = Math.round(-parseFloat(track.style.transform?.match(/-?\d+/)?.[0] || 0) / 100);
+        const photos = currentDetail?.photos || [];
+        if (photos[currentIndex]) zoomImage(photos[currentIndex].id, 0.2);
+      });
+
+      document.getElementById('zoomOutBtn').addEventListener('click', () => {
+        const track = document.getElementById('instaCarouselTrack');
+        const currentIndex = Math.round(-parseFloat(track.style.transform?.match(/-?\d+/)?.[0] || 0) / 100);
+        const photos = currentDetail?.photos || [];
+        if (photos[currentIndex]) zoomImage(photos[currentIndex].id, -0.2);
+      });
+
+      document.getElementById('fitBtn').addEventListener('click', () => {
+        const track = document.getElementById('instaCarouselTrack');
+        const currentIndex = Math.round(-parseFloat(track.style.transform?.match(/-?\d+/)?.[0] || 0) / 100);
+        const photos = currentDetail?.photos || [];
+        if (photos[currentIndex]) fitImage(photos[currentIndex].id);
+      });
+
+      document.getElementById('fillBtn').addEventListener('click', () => {
+        const track = document.getElementById('instaCarouselTrack');
+        const currentIndex = Math.round(-parseFloat(track.style.transform?.match(/-?\d+/)?.[0] || 0) / 100);
+        const photos = currentDetail?.photos || [];
+        if (photos[currentIndex]) fillImage(photos[currentIndex].id);
+      });
+
+      // Aspect ratio controls
+      document.querySelectorAll('.aspect-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ratio = btn.dataset.ratio;
+          currentAspectRatio = ratio;
+          hasUnsavedChanges = true;
+          
+          // Update active button
+          document.querySelectorAll('.aspect-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          
+          // Update carousel aspect ratio
+          const carousel = document.querySelector('.insta-carousel');
+          carousel.className = 'insta-carousel ratio-' + ratio;
+          
+          // Re-apply positioning for current photo after aspect change
+          const track = document.getElementById('instaCarouselTrack');
+          const currentIndex = Math.round(-parseFloat(track.style.transform?.match(/-?\d+/)?.[0] || 0) / 100);
+          const photos = currentDetail?.photos || [];
+          
+          // Ensure dots stay in sync
+          navigateCarousel(currentIndex);
+          
+          if (photos[currentIndex]) {
+            const photoId = photos[currentIndex].id;
+            const pos = imagePositions[photoId];
+            if (pos) {
+              // Recalculate fill to fit new aspect ratio
+              fillImage(photoId);
+            }
+          }
+        });
+      });
+
+      // Aspect ratio controls
+      document.querySelectorAll('.insta-aspect-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ratio = btn.dataset.ratio;
+          currentAspectRatio = ratio;
+          hasUnsavedChanges = true;
+          
+          // Update active button
+          document.querySelectorAll('.insta-aspect-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          
+          // Update carousel aspect ratio
+          const carousel = document.querySelector('.insta-carousel');
+          carousel.className = 'insta-carousel ratio-' + ratio;
+          
+          // Re-apply positioning for current photo after aspect change
+          const track = document.getElementById('instaCarouselTrack');
+          const currentIndex = Math.round(-parseFloat(track.style.transform?.match(/-?\d+/)?.[0] || 0) / 100);
+          const photos = currentDetail?.photos || [];
+          
+          // Ensure dots stay in sync
+          navigateCarousel(currentIndex);
+          
+          if (photos[currentIndex]) {
+            const photoId = photos[currentIndex].id;
+            const pos = imagePositions[photoId];
+            if (pos) {
+              // Recalculate fill to fit new aspect ratio
+              fillImage(photoId);
+            }
+          }
+        });
+      });
+
+      // ---------- Helpers ----------
+
+      function statusLabel(status) {
+        switch (status) {
+          case 'ready_for_review':
+            return 'READY FOR REVIEW';
+          case 'locked':
+            return 'LOCKED';
+          case 'posted':
+            return 'POSTED';
+          default:
+            return status || 'UNKNOWN';
+        }
+      }
+
+      function statusClass(status) {
+        switch (status) {
+          case 'ready_for_review':
+            return 'status-pill status-ready';
+          case 'locked':
+            return 'status-pill status-locked';
+          case 'posted':
+            return 'status-pill status-posted';
+          default:
+            return 'status-pill status-other';
+        }
+      }
+
+      function formatShowSubtitle(c) {
+        if (!c.show) return '';
+        const parts = [];
+        if (c.show.show_date) parts.push(c.show.show_date);
+        if (c.show.venue) parts.push(c.show.venue);
+        if (c.show.city) parts.push(c.show.city);
+        return parts.join(' • ');
+      }
+
+      function slugStatusForLockButton(status) {
+        return status === 'locked' ? 'Unlock' : 'Lock In';
+      }
+
+      // Build thumbnail URL (low-res) from dropbox_path
+      function buildThumbUrl(photo) {
+        const path = photo.dropbox_path || photo.path || null;
+        if (!path) {
+          // Fallback to full-res temp link if no path is available
+          return photo.image_url || '';
+        }
+        const encoded = encodeURIComponent(path);
+        return `/api/thumbnail?path=${encoded}&size=w256h256`;
+      }
+
+      // Build high-res thumbnail for Instagram preview
+      function buildHighResThumbUrl(photo) {
+        const path = photo.dropbox_path || photo.path || null;
+        if (!path) {
+          return photo.image_url || '';
+        }
+        const encoded = encodeURIComponent(path);
+        // w2048h1536 is a valid high-res Dropbox thumbnail size
+        return `/api/thumbnail?path=${encoded}&size=w2048h1536`;
+      }
+
+      // ---------- Instagram Preview ----------
+
+      // Centralized function to navigate carousel and update dots
+      function navigateCarousel(index) {
+        const track = document.getElementById('instaCarouselTrack');
+        const photos = currentDetail?.photos || [];
+        
+        // Clamp index to valid range
+        const validIndex = Math.max(0, Math.min(index, photos.length - 1));
+        
+        // Update global state
+        currentCarouselIndex = validIndex;
+        
+        // Update track position
+        track.style.transform = `translateX(-${validIndex * 100}%)`;
+        
+        // Update dots
+        document.querySelectorAll('#instaCarouselDots .insta-dot').forEach((d, idx) => {
+          d.classList.toggle('active', idx === validIndex);
+        });
+        
+        return validIndex;
+      }
+      
+      // Update dots to match current carousel position (call after re-renders)
+      function updateCarouselDots() {
+        document.querySelectorAll('#instaCarouselDots .insta-dot').forEach((d, idx) => {
+          d.classList.toggle('active', idx === currentCarouselIndex);
+        });
+      }
+
+      function renderInstagramPreview() {
+        const photos = currentDetail?.photos || [];
+        const caption = currentDetail?.caption_draft || '';
+
+        if (!photos.length) {
+          document.getElementById('instaPreviewWrapper').style.display = 'none';
+          return;
+        }
+
+        document.getElementById('instaPreviewWrapper').style.display = 'block';
+
+        // Set carousel aspect ratio
+        const carousel = document.querySelector('.insta-carousel');
+        carousel.className = 'insta-carousel ratio-' + currentAspectRatio;
+        
+        // Update aspect ratio buttons to reflect loaded state
+        document.querySelectorAll('.aspect-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.ratio === currentAspectRatio);
+        });
+        document.querySelectorAll('.insta-aspect-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.ratio === currentAspectRatio);
+        });
+        
+        // Render carousel
+        const track = document.getElementById('instaCarouselTrack');
+        const dots = document.getElementById('instaCarouselDots');
+        track.innerHTML = '';
+        dots.innerHTML = '';
+
+        let currentSlide = 0;
+
+        photos.forEach((p, i) => {
+          const item = document.createElement('div');
+          item.className = 'insta-carousel-item';
+          item.dataset.photoId = p.id;
+          
+          const img = document.createElement('img');
+          // Use high-res thumbnail for better quality in preview
+          img.src = buildHighResThumbUrl(p);
+          img.alt = p.filename || '';
+          item.appendChild(img);
+          track.appendChild(item);
+
+          // Initialize positioning for this photo
+          initImagePositioning(item, img, p.id);
+
+          const dot = document.createElement('div');
+          dot.className = 'insta-dot' + (i === 0 ? ' active' : '');
+          dot.style.cursor = 'pointer';
+          dot.addEventListener('click', () => {
+            navigateCarousel(i);
+          });
+          dots.appendChild(dot);
+        });
+
+        // Render caption
+        const captionEl = document.getElementById('instaCaptionText');
+        captionEl.textContent = caption || 'Caption will appear here...';
+
+        // Render profile grid preview
+        const feedGrid = document.getElementById('instaFeedGrid');
+        feedGrid.innerHTML = '';
+        
+        // For now, use placeholder grid (future: could fetch other candidate photos)
+        // Create 9 grid items total (3x3)
+        const gridItems = [];
+        
+        // Add placeholders before current
+        for (let i = 0; i < 4; i++) {
+          gridItems.push({ type: 'placeholder' });
+        }
+        
+        // Add current post in position 5 (center)
+        gridItems.push({ type: 'current', photos: photos });
+        
+        // Add placeholders after current
+        for (let i = 0; i < 4; i++) {
+          gridItems.push({ type: 'placeholder' });
+        }
+        
+        // Render grid
+        gridItems.forEach((item) => {
+          const gridItem = document.createElement('div');
+          gridItem.className = 'insta-feed-item';
+          
+          if (item.type === 'current') {
+            gridItem.classList.add('current');
+            // Grid is always 1:1, but cropping should match main carousel
+            if (item.photos && item.photos[0]) {
+              const img = document.createElement('img');
+              img.src = buildThumbUrl(item.photos[0]);
+              gridItem.appendChild(img);
+              
+              // Apply initial position if it exists (will be applied after render)
+              const firstPhotoId = item.photos[0].id;
+              if (imagePositions[firstPhotoId]) {
+                // Use setTimeout to ensure grid is rendered and has dimensions
+                setTimeout(() => updateFeedGridPosition(firstPhotoId), 0);
+              }
+              
+              // Don't show multi-photo icon in grid - keep it minimal
+            }
+          } else {
+            // Placeholder: show a visible gray square with gradient
+            gridItem.classList.add('placeholder');
+            gridItem.style.background = 'linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.08) 100%)';
+            gridItem.style.border = '1px solid rgba(255, 255, 255, 0.25)';
+          }
+          
+          feedGrid.appendChild(gridItem);
+        });
+      }
+
+      // ---------- Rendering list ----------
+
+      function applyFilters() {
+        let filtered = allCandidates.slice();
+
+        if (selectedStatus !== 'ALL') {
+          filtered = filtered.filter((c) => c.status === selectedStatus);
+        }
+
+        if (selectedVenue !== 'ALL') {
+          filtered = filtered.filter(
+            (c) => c.show && c.show.venue === selectedVenue,
+          );
+        }
+
+        // Sort
+        filtered.sort((a, b) => {
+          switch (selectedSort) {
+            case 'created_asc':
+              return new Date(a.created_at) - new Date(b.created_at);
+            case 'created_desc':
+              return new Date(b.created_at) - new Date(a.created_at);
+            case 'scheduled_asc':
+              const aTime = a.proposed_post_time || '9999-12-31';
+              const bTime = b.proposed_post_time || '9999-12-31';
+              return new Date(aTime) - new Date(bTime);
+            case 'scheduled_desc':
+              const aTime2 = a.proposed_post_time || '0000-01-01';
+              const bTime2 = b.proposed_post_time || '0000-01-01';
+              return new Date(bTime2) - new Date(aTime2);
+            default:
+              return 0;
+          }
+        });
+
+        renderCandidateList(filtered);
+      }
+
+      function renderCandidateList(candidates) {
+        candidateListEl.innerHTML = '';
+
+        if (!candidates.length) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.style.textAlign = 'left';
+          empty.textContent = 'No post candidates match the filters.';
+          candidateListEl.appendChild(empty);
+          return;
+        }
+
+        candidates.forEach((c) => {
+          const item = document.createElement('div');
+          item.className =
+            'candidate-item' + (c.id === currentCandidateId ? ' active' : '');
+          item.dataset.id = c.id;
+
+          const main = document.createElement('div');
+          main.className = 'candidate-main';
+
+          const title = document.createElement('div');
+          title.className = 'candidate-title';
+          title.textContent = c.artist ? c.artist.name : 'Unknown artist';
+
+          const sub = document.createElement('div');
+          sub.className = 'candidate-sub';
+          sub.textContent = c.show
+            ? `${c.show.venue || 'Venue'} • ${
+                c.show.show_date || 'Unknown date'
+              }`
+            : '';
+
+          const dates = document.createElement('div');
+          dates.className = 'candidate-dates';
+          const createdDate = c.created_at ? new Date(c.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'N/A';
+          const scheduledDate = c.proposed_post_time ? new Date(c.proposed_post_time).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Not scheduled';
+          dates.innerHTML = `<span>Created: ${createdDate}</span><span>Scheduled: ${scheduledDate}</span>`;
+
+          main.appendChild(title);
+          main.appendChild(sub);
+          main.appendChild(dates);
+
+          const right = document.createElement('div');
+          right.style.display = 'flex';
+          right.style.flexDirection = 'column';
+          right.style.alignItems = 'flex-end';
+          right.style.gap = '8px';
+          right.style.flexShrink = '0';
+
+          const pill = document.createElement('span');
+          pill.className = statusClass(c.status);
+          pill.textContent = statusLabel(c.status);
+
+          const menuBtn = document.createElement('button');
+          menuBtn.className = 'candidate-menu-btn';
+          menuBtn.innerHTML = '⋮';
+          
+          // Create dropdown menu
+          const dropdown = document.createElement('div');
+          dropdown.className = 'dropdown-menu';
+          
+          const deleteItem = document.createElement('button');
+          deleteItem.className = 'dropdown-item danger';
+          deleteItem.innerHTML = '🗑️ Delete';
+          deleteItem.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            dropdown.classList.remove('show');
+            if (
+              confirm(
+                'Delete this post candidate? This will not delete any photos, only the candidate.',
+              )
+            ) {
+              deleteCandidate(c.id);
+            }
+          });
+          
+          dropdown.appendChild(deleteItem);
+          menuBtn.appendChild(dropdown);
+          
+          menuBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            // Close all other dropdowns
+            document.querySelectorAll('.dropdown-menu').forEach(d => {
+              if (d !== dropdown) d.classList.remove('show');
+            });
+            dropdown.classList.toggle('show');
+          });
+
+          right.appendChild(pill);
+          right.appendChild(menuBtn);
+
+          item.appendChild(main);
+          item.appendChild(right);
+
+          item.addEventListener('click', () => {
+            loadCandidateDetail(c.id);
+          });
+
+          candidateListEl.appendChild(item);
+        });
+      }
+
+      // ---------- Load candidates ----------
+
+      async function loadCandidates() {
+        try {
+          const res = await fetch('/api/post-candidates');
+          if (!res.ok) throw new Error('Failed to fetch candidates');
+          const data = await res.json();
+          allCandidates = data || [];
+
+          // Build venue filter options
+          const venuesAlready = new Set();
+          venueFilterEl.innerHTML = '';
+          const allOpt = document.createElement('option');
+          allOpt.value = 'ALL';
+          allOpt.textContent = 'Venue: All';
+          venueFilterEl.appendChild(allOpt);
+
+          allCandidates.forEach((c) => {
+            if (c.show && c.show.venue && !venuesAlready.has(c.show.venue)) {
+              venuesAlready.add(c.show.venue);
+              const opt = document.createElement('option');
+              opt.value = c.show.venue;
+              opt.textContent = c.show.venue;
+              venueFilterEl.appendChild(opt);
+            }
+          });
+
+          applyFilters();
+        } catch (err) {
+          console.error(err);
+          candidateListEl.innerHTML =
+            '<div class="empty-state">Error loading candidates.</div>';
+        }
+      }
+
+      // ---------- Load single candidate ----------
+
+      async function loadCandidateDetail(id) {
+        // Warn if there are unsaved changes
+        if (hasUnsavedChanges && currentCandidateId !== id) {
+          const shouldProceed = confirm('You have unsaved changes. Are you sure you want to switch posts? Your changes will be lost.');
+          if (!shouldProceed) {
+            return;
+          }
+        }
+
+        // Show loading overlay
+        const loadingOverlay = document.getElementById('centerLoadingOverlay');
+        loadingOverlay.classList.add('show');
+
+        currentCandidateId = id;
+
+        // highlight
+        Array.from(
+          candidateListEl.querySelectorAll('.candidate-item'),
+        ).forEach((el) => {
+          el.classList.toggle('active', el.dataset.id === id);
+        });
+
+        // wipe UI while loading
+        showTitleEl.textContent = 'Loading…';
+        showSubtitleEl.textContent = '';
+        showStatusPillEl.textContent = '';
+        showStatusPillEl.className = 'pill-small';
+
+        photoListEl.innerHTML =
+          '<div class="empty-state">Loading photos…</div>';
+        addStripEl.style.display = 'none';
+        addStripPhotosEl.innerHTML = '';
+
+        captionInput.value = '';
+        updateCaptionCounter();
+        hashtagsInput.value = '';
+        postTimeInput.value = '';
+        statusInput.value = 'ready_for_review';
+        lockBtn.textContent = 'Lock In';
+
+        try {
+          const res = await fetch(`/api/post-candidates/${id}`);
+          if (!res.ok) throw new Error('Failed to fetch candidate detail');
+          const data = await res.json();
+          currentDetail = data;
+
+          // Load saved photo adjustments and aspect ratio
+          console.log('💾 Loading saved data from DB:');
+          console.log('   photo_adjustments:', data.photo_adjustments);
+          console.log('   aspect_ratio:', data.aspect_ratio);
+          
+          if (data.photo_adjustments && typeof data.photo_adjustments === 'object') {
+            imagePositions = data.photo_adjustments;
+            console.log('   ✓ Loaded imagePositions:', imagePositions);
+          } else {
+            imagePositions = {};
+            console.log('   ℹ No saved positions, using empty object');
+          }
+          
+          if (data.aspect_ratio) {
+            currentAspectRatio = data.aspect_ratio;
+          } else {
+            currentAspectRatio = 'square';
+          }
+          
+          hasUnsavedChanges = false;
+
+          // Header
+          const artistName = data.artist ? data.artist.name : 'Unknown artist';
+          const venue = data.show ? data.show.venue : null;
+          showTitleEl.textContent = venue
+            ? `${artistName} @ ${venue}`
+            : artistName;
+
+          showSubtitleEl.textContent =
+            data.show && data.show.show_date ? data.show.show_date : '';
+
+          showStatusPillEl.textContent = statusLabel(data.status);
+          showStatusPillEl.className =
+            'pill-small ' + statusClass(data.status);
+
+          // Right column
+          captionInput.value = data.caption_draft || '';
+          updateCaptionCounter();
+          hashtagsInput.value = data.hashtags || '';
+          statusInput.value = data.status || 'ready_for_review';
+          lockBtn.textContent = slugStatusForLockButton(data.status);
+
+          if (data.proposed_post_time) {
+            // Supabase timestamp -> datetime-local (YYYY-MM-DDTHH:MM)
+            const dt = new Date(data.proposed_post_time);
+            const iso = dt.toISOString();
+            const value = iso.slice(0, 16);
+            postTimeInput.value = value;
+          } else {
+            postTimeInput.value = '';
+          }
+
+          // Photos / carousel
+          renderPhotos();
+          renderAddStrip();
+        } catch (err) {
+          console.error(err);
+          photoListEl.innerHTML =
+            '<div class="empty-state">Failed to load candidate detail.</div>';
+        } finally {
+          // Hide loading overlay
+          loadingOverlay.classList.remove('show');
+        }
+      }
+
+      // Set up photo list as drop zone for add-strip items
+      photoListEl.addEventListener('dragover', (e) => {
+        // Check if dragging from add-strip
+        if (e.dataTransfer.types.includes('from-add-strip')) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+          photoListEl.style.borderColor = 'var(--accent)';
+          photoListEl.style.background = 'var(--accent-soft)';
+        }
+      });
+
+      photoListEl.addEventListener('dragleave', (e) => {
+        if (e.target === photoListEl) {
+          photoListEl.style.borderColor = '';
+          photoListEl.style.background = '';
+        }
+      });
+
+      photoListEl.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        photoListEl.style.borderColor = '';
+        photoListEl.style.background = '';
+        
+        const photoId = e.dataTransfer.getData('photo-id');
+        if (photoId) {
+          await addPhotoToCandidate(photoId);
+        }
+      });
+
+      function renderPhotos() {
+        photoListEl.innerHTML = '';
+
+        const photos = currentDetail?.photos || [];
+        const count = photos.length;
+        photoCountLabelEl.textContent = `(${count} photo${
+          count === 1 ? '' : 's'
+        } — drag to reorder)`;
+
+        if (!count) {
+          photoListEl.innerHTML =
+            '<div class="empty-state">No photos selected for this candidate.</div>';
+          document.getElementById('instaPreviewWrapper').style.display = 'none';
+          return;
+        }
+
+        // Show and update Instagram preview
+        renderInstagramPreview();
+        
+        // Ensure dots are in sync after render
+        updateCarouselDots();
+
+        photos.forEach((p, index) => {
+          const item = document.createElement('div');
+          item.className = 'photo-item';
+          item.draggable = true;
+          item.dataset.id = p.id;
+          item.dataset.index = index;
+
+          const thumbWrap = document.createElement('div');
+          thumbWrap.className = 'photo-thumb-wrapper';
+
+          const img = document.createElement('img');
+          img.className = 'photo-thumb';
+          img.loading = 'lazy';
+          img.src = buildThumbUrl(p);
+          img.alt = p.filename || '';
+          img.style.cursor = 'pointer';
+          img.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openLightbox(p.image_url || buildThumbUrl(p), photos, index);
+          });
+          thumbWrap.appendChild(img);
+
+          const filenameDiv = document.createElement('div');
+          filenameDiv.className = 'photo-filename';
+          filenameDiv.textContent = p.filename;
+
+          const removeBtn = document.createElement('button');
+          removeBtn.className = 'photo-remove';
+          removeBtn.textContent = '×';
+          removeBtn.title = 'Remove from carousel';
+          removeBtn.addEventListener('click', () => {
+            removePhotoFromCandidate(p.id);
+          });
+
+          // drag events
+          item.addEventListener('dragstart', (e) => {
+            item.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', String(index));
+          });
+
+          item.addEventListener('dragend', () => {
+            item.classList.remove('dragging');
+          });
+
+          item.addEventListener('dragover', (e) => {
+            e.preventDefault();
+          });
+
+          item.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const fromIndex = parseInt(
+              e.dataTransfer.getData('text/plain'),
+              10,
+            );
+            const toIndex = parseInt(item.dataset.index, 10);
+            reorderPhoto(fromIndex, toIndex);
+          });
+
+          item.appendChild(thumbWrap);
+          item.appendChild(filenameDiv);
+          item.appendChild(removeBtn);
+          photoListEl.appendChild(item);
+        });
+      }
+
+      function renderAddStrip() {
+        const all = currentDetail?.all_show_photos || [];
+        const chosenIds = new Set(
+          (currentDetail?.photos || []).map((p) => p.id),
+        );
+
+        const remaining = all.filter((p) => !chosenIds.has(p.id));
+
+        if (!remaining.length) {
+          addStripEl.style.display = 'none';
+          addStripPhotosEl.innerHTML = '';
+          return;
+        }
+
+        addStripEl.style.display = 'flex';
+        addStripPhotosEl.innerHTML = '';
+
+        remaining.forEach((p, idx) => {
+          const item = document.createElement('div');
+          item.className = 'add-strip-item';
+          item.dataset.id = p.id;
+          item.draggable = true;
+
+          const thumb = document.createElement('div');
+          thumb.className = 'add-strip-thumb';
+
+          const img = document.createElement('img');
+          img.loading = 'lazy';
+          img.src = buildThumbUrl(p);
+          img.alt = p.filename || '';
+
+          thumb.appendChild(img);
+
+          const name = document.createElement('div');
+          name.className = 'add-strip-name';
+          name.textContent = p.filename;
+
+          item.appendChild(thumb);
+          item.appendChild(name);
+
+          // Click to view in lightbox
+          item.addEventListener('click', (e) => {
+            openLightbox(p.image_url || buildThumbUrl(p), remaining, idx);
+          });
+
+          // Drag to add to carousel
+          item.addEventListener('dragstart', (e) => {
+            item.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'copy';
+            e.dataTransfer.setData('photo-id', p.id);
+            e.dataTransfer.setData('from-add-strip', 'true');
+          });
+
+          item.addEventListener('dragend', (e) => {
+            item.classList.remove('dragging');
+          });
+
+          addStripPhotosEl.appendChild(item);
+        });
+      }
+
+      function reorderPhoto(fromIndex, toIndex) {
+        if (!currentDetail || !currentDetail.photos) return;
+        const arr = currentDetail.photos;
+        if (
+          fromIndex < 0 ||
+          fromIndex >= arr.length ||
+          toIndex < 0 ||
+          toIndex >= arr.length
+        ) {
+          return;
+        }
+        const [moved] = arr.splice(fromIndex, 1);
+        arr.splice(toIndex, 0, moved);
+        
+        // Update carousel index if the moved photo was the current one
+        if (fromIndex === currentCarouselIndex) {
+          currentCarouselIndex = toIndex;
+        } else if (fromIndex < currentCarouselIndex && toIndex >= currentCarouselIndex) {
+          currentCarouselIndex--;
+        } else if (fromIndex > currentCarouselIndex && toIndex <= currentCarouselIndex) {
+          currentCarouselIndex++;
+        }
+        
+        renderPhotos();
+        renderAddStrip();
+        navigateCarousel(currentCarouselIndex); // Re-apply carousel position
+      }
+
+      function removePhotoFromCandidate(photoId) {
+        if (!currentDetail || !currentDetail.photos) return;
+        const removeIndex = currentDetail.photos.findIndex((p) => p.id === photoId);
+        currentDetail.photos = currentDetail.photos.filter(
+          (p) => p.id !== photoId,
+        );
+        
+        // Adjust carousel index if we removed a photo before current position
+        if (removeIndex < currentCarouselIndex) {
+          currentCarouselIndex = Math.max(0, currentCarouselIndex - 1);
+        } else if (removeIndex === currentCarouselIndex) {
+          // If we removed the current photo, stay at same index (or clamp to last)
+          currentCarouselIndex = Math.min(currentCarouselIndex, currentDetail.photos.length - 1);
+        }
+        
+        renderPhotos();
+        renderAddStrip();
+        if (currentDetail.photos.length > 0) {
+          navigateCarousel(currentCarouselIndex);
+        }
+      }
+
+      function addPhotoToCandidate(photoId) {
+        if (!currentDetail) return;
+        const all = currentDetail.all_show_photos || [];
+        const found = all.find((p) => p.id === photoId);
+        if (!found) return;
+
+        if (!currentDetail.photos) currentDetail.photos = [];
+        const already = currentDetail.photos.some((p) => p.id === photoId);
+        if (already) return;
+
+        currentDetail.photos.push(found);
+        renderPhotos();
+        renderAddStrip();
+        // Stay on current slide after adding new photo
+        navigateCarousel(currentCarouselIndex);
+      }
+
+      // ---------- Save / lock / delete ----------
+
+      async function saveCurrentCandidate() {
+        if (!currentDetail) return;
+        const id = currentDetail.id;
+
+        const caption = captionInput.value;
+        const hashtags = hashtagsInput.value;
+        const status = statusInput.value;
+
+        const dtValue = postTimeInput.value;
+        const proposed_post_time = dtValue || null;
+
+        const chosen_photo_ids = (currentDetail.photos || []).map(
+          (p) => p.id,
+        );
+
+        const loadingOverlay = document.getElementById('centerLoadingOverlay');
+        loadingOverlay.classList.add('show');
+
+        console.log('💾 Saving candidate:');
+        console.log('   imagePositions:', imagePositions);
+        console.log('   currentAspectRatio:', currentAspectRatio);
+
+        try {
+          const res = await fetch(`/api/post-candidates/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              caption_draft: caption,
+              hashtags,
+              status,
+              proposed_post_time,
+              chosen_photo_ids,
+              photo_adjustments: imagePositions,
+              aspect_ratio: currentAspectRatio,
+            }),
+          });
+
+          if (!res.ok) throw new Error('Failed to save candidate');
+          const data = await res.json();
+
+          hasUnsavedChanges = false;
+          
+          // refresh list for status changes
+          await loadCandidates();
+          await loadCandidateDetail(id);
+        } catch (err) {
+          console.error(err);
+          alert('Failed to save changes.');
+        } finally {
+          loadingOverlay.classList.remove('show');
+        }
+      }
+
+      async function toggleLockCurrentCandidate() {
+        if (!currentDetail) return;
+        const id = currentDetail.id;
+        const newStatus =
+          currentDetail.status === 'locked'
+            ? 'ready_for_review'
+            : 'locked';
+
+        try {
+          const res = await fetch(`/api/post-candidates/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: newStatus }),
+          });
+
+          if (!res.ok) throw new Error('Failed to update lock status');
+          await loadCandidates();
+          await loadCandidateDetail(id);
+        } catch (err) {
+          console.error(err);
+          alert('Failed to toggle lock.');
+        }
+      }
+
+      async function deleteCandidate(id) {
+        try {
+          const res = await fetch(`/api/post-candidates/${id}`, {
+            method: 'DELETE',
+          });
+          if (!res.ok) throw new Error('Failed to delete');
+
+          // remove from local list
+          allCandidates = allCandidates.filter((c) => c.id !== id);
+          if (currentCandidateId === id) {
+            currentCandidateId = null;
+            currentDetail = null;
+            // reset UI
+            showTitleEl.textContent = 'Select a post';
+            showSubtitleEl.textContent =
+              'Post candidates will appear here.';
+            showStatusPillEl.textContent = '–';
+            showStatusPillEl.className = 'pill-small';
+
+            photoListEl.innerHTML =
+              '<div class="empty-state">No photos selected yet.<br>Choose a post candidate from the left.</div>';
+            addStripEl.style.display = 'none';
+            addStripPhotosEl.innerHTML = '';
+            captionInput.value = '';
+            updateCaptionCounter();
+            hashtagsInput.value = '';
+            postTimeInput.value = '';
+          }
+
+          applyFilters();
+        } catch (err) {
+          console.error(err);
+          alert('Failed to delete candidate.');
+        }
+      }
+
+      // ---------- Event wiring ----------
+
+      statusFilterEl.addEventListener('change', () => {
+        selectedStatus = statusFilterEl.value;
+        applyFilters();
+      });
+
+      venueFilterEl.addEventListener('change', () => {
+        selectedVenue = venueFilterEl.value;
+        applyFilters();
+      });
+
+      sortFilterEl.addEventListener('change', () => {
+        selectedSort = sortFilterEl.value;
+        applyFilters();
+      });
+
+      // Update Instagram preview when caption changes
+      captionInput.addEventListener('input', () => {
+        const captionEl = document.getElementById('instaCaptionText');
+        captionEl.textContent = captionInput.value || 'Caption will appear here...';
+        hasUnsavedChanges = true;
+      });
+
+      // Refresh caption button
+      document.getElementById('refreshCaptionBtn').addEventListener('click', async () => {
+        if (!currentDetail) return;
+        
+        const btn = document.getElementById('refreshCaptionBtn');
+        const hashtagsEl = document.getElementById('hashtagsInput');
+        const loadingOverlay = document.getElementById('centerLoadingOverlay');
+        
+        // Enable loading state
+        btn.disabled = true;
+        btn.classList.add('spinner');
+        btn.textContent = '◌';
+        captionInput.classList.add('loading');
+        hashtagsEl.classList.add('loading');
+        loadingOverlay.classList.add('show');
+        
+        try {
+          const res = await fetch(`/api/post-candidates/${currentDetail.id}/regenerate-caption`, {
+            method: 'POST',
+          });
+          
+          if (!res.ok) {
+            const errorData = await res.json().catch(() => ({ error: 'Unknown error' }));
+            throw new Error(errorData.error || 'Failed to regenerate caption');
+          }
+          
+          const data = await res.json();
+          
+          // Update UI
+          captionInput.value = data.caption;
+          updateCaptionCounter();
+          hashtagsEl.value = data.hashtags;
+          
+          // Update Instagram preview
+          const captionEl = document.getElementById('instaCaptionText');
+          captionEl.textContent = data.caption || 'Caption will appear here...';
+          
+          // Update current detail
+          currentDetail.caption_draft = data.caption;
+          currentDetail.hashtags = data.hashtags;
+          
+          console.log('✓ Caption regenerated successfully');
+        } catch (err) {
+          console.error(err);
+          alert('Failed to regenerate caption: ' + err.message);
+        } finally {
+          // Remove loading state
+          btn.disabled = false;
+          btn.classList.remove('spinner');
+          btn.textContent = '🔄';
+          captionInput.classList.remove('loading');
+          hashtagsEl.classList.remove('loading');
+          loadingOverlay.classList.remove('show');
+        }
+      });
+
+      saveBtn.addEventListener('click', () => {
+        saveCurrentCandidate();
+      });
+
+      lockBtn.addEventListener('click', () => {
+        toggleLockCurrentCandidate();
+      });
+
+      deleteBtn.addEventListener('click', () => {
+        if (!currentDetail) return;
+        if (
+          confirm(
+            'Delete this post candidate? This will not delete any underlying photos.',
+          )
+        ) {
+          deleteCandidate(currentDetail.id);
+        }
+      });
+
+      addFromShowBtn.addEventListener('click', () => {
+        if (!currentDetail) return;
+        // just scroll into view of add strip
+        addStripEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      // ---------- Global click handler to close dropdowns ----------
+
+      document.addEventListener('click', (ev) => {
+        // Close all dropdowns when clicking outside
+        if (!ev.target.closest('.candidate-menu-btn')) {
+          document.querySelectorAll('.dropdown-menu').forEach(d => {
+            d.classList.remove('show');
+          });
+        }
+      });
+
+      // ---------- Unsaved changes warning ----------
+
+      window.addEventListener('beforeunload', (e) => {
+        if (hasUnsavedChanges) {
+          e.preventDefault();
+          // Modern browsers ignore custom messages, but we still need to set returnValue
+          e.returnValue = '';
+          return '';
+        }
+      });
+
+      // ---------- Init ----------
+
+      initResize();
+      loadCandidates();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "name": "iyb-insta-pipeline",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "admin": "tsx src/admin/server.ts",
+    "dev:test-supabase": "tsx src/tests/testSupabase.ts",
+    "dev:test-dropbox": "tsx src/tests/testDropbox.ts",
+    "sync:dropbox": "tsx src/scripts/syncDropbox.ts",
+    "build:contact-sheet": "tsx src/scripts/buildContactSheetForShow.ts",
+    "analyze:contact-sheet": "tsx src/scripts/analyzeContactSheet.ts",
+    "gen:post-candidates": "tsx src/scripts/generatePostCandidates.ts",
+    "regen:caption": "tsx src/scripts/regenerateCaption.ts",
+    "process:new-shows": "tsx src/scripts/processNewShows.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "dotenv": "^16.4.5",
+    "dropbox": "^10.34.0",
+    "express": "^5.1.0",
+    "openai": "^6.9.1",
+    "sharp": "^0.34.5"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3"
+  }
+}

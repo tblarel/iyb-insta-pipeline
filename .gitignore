@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+logs/
+*.log
+
+# OS
+Thumbs.db
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Contact sheets (optional - uncomment if you don't want to track these)
+# contact_sheets/
+
+# Test files
+*.test.js
+*.spec.js
+coverage/
+
+# Optional: Local credentials/tokens (if you use any local key files)
+creds*.json
+*_credentials.json
+*_token.json

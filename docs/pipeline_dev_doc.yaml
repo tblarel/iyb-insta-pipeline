@@ -1,0 +1,284 @@
+pipeline:
+  name: IYB Instagram Pipeline
+  owner: Tristan Blarel (@mediabytb)
+  domain: concert_photography
+  purpose: >
+    Automate the flow from Dropbox photo selects → AI ranking & metadata →
+    carousel selection → caption + hashtags → post candidates ready for human review.
+
+tech_stack:
+  language: TypeScript
+  runtime: Node.js (ts-node, ESM)
+  storage:
+    - supabase_postgres
+    - dropbox
+  ai:
+    - openai_vision (contact sheet analysis)
+    - openai_chat (caption + hashtag generation)
+
+data_model:
+  tables:
+    artists:
+      fields:
+        - id (uuid, pk)
+        - name (text)
+        - instagram_handle (text, nullable)
+    shows:
+      fields:
+        - id (uuid, pk)
+        - artist_id (uuid, fk → artists.id)
+        - show_date (date)
+        - venue (text)
+        - city (text, nullable)
+        - dropbox_path (text)
+        - status (text, e.g. "new" | "processed")
+        - created_at (timestamptz)
+    photos:
+      fields:
+        - id (uuid, pk)
+        - show_id (uuid, fk → shows.id)
+        - filename (text)
+        - dropbox_path (text)
+        - ai_score (numeric, nullable)              # overall 0–10 rating
+        - scoring_meta (jsonb, nullable)            # see scoring_meta structure below
+        - created_at (timestamptz)
+    post_candidates:
+      fields:
+        - id (uuid, pk)
+        - show_id (uuid, fk → shows.id)
+        - chosen_photo_ids (uuid[])                # ordered list for carousel
+        - caption_draft (text)
+        - hashtags (text)
+        - status (text, e.g. "ready_for_review" | "approved" | "posted")
+        - proposed_post_time (timestamptz, nullable)
+        - created_at (timestamptz)
+
+  scoring_meta:
+    description: >
+      JSON metadata for AI scoring and selection. Written by rankPhotosFromContactSheet.ts.
+    fields:
+      shot_type: one_of["tight_artist","full_body","wide_crowd","medium_crowd","detail"]
+      subject_summary: short text summary of what the image shows
+      rank_overall: integer_rank_across_show (1 = best)
+      top_pick_rank: integer_rank_among_top_picks_or_null
+      from_contact_sheet: boolean
+
+dropbox_structure:
+  root: /Apps/inyourbones
+  artist_folder_pattern: "<Artist Name>"
+  show_folder_pattern: "<YYYY-MM-DD> <Venue>"
+  example:
+    - "/j.i.d/2025-11-15 the masonic/@mediabytb_JID-114.jpg"
+    - "/tv on the radio/2025-10-11 the warfield/@mediabytb_TVOnTheRadio_ 4.jpg"
+  contact_sheets:
+    path_pattern: "/contact_sheets/<artist-slug>_<show-date>.jpg"
+    example: "/contact_sheets/j-i-d_2025-11-15.jpg"
+
+scripts:
+  - name: syncDropbox.ts
+    purpose: >
+      Scan Dropbox concert folders and upsert shows + photos into Supabase.
+    responsibilities:
+      - Discover artist folders under /Apps/inyourbones
+      - Discover show folders under each artist
+      - Parse date + venue from folder name
+      - Upsert:
+          - artist (by name)
+          - show (by artist_id, date, venue)
+          - photos (by show_id + filename + dropbox_path)
+    notes:
+      - Idempotent: safe to run repeatedly.
+      - Does not score or rank photos.
+
+  - name: buildContactSheetForShow.ts
+    purpose: >
+      Build a visual contact sheet image for a single show and upload it to Dropbox.
+    input:
+      - show_id (CLI arg)
+    steps:
+      - Fetch show + artist + all photos for show_id from Supabase
+      - Download/stream each photo from Dropbox
+      - Resize and lay out into a grid (4 columns, multiple rows)
+      - Add filename text label under each tile
+      - White background, black text, simple contact-sheet layout
+      - Save + upload to:
+          "/contact_sheets/<artist-slug>_<show-date>.jpg"
+    output:
+      - Contact sheet stored in Dropbox
+      - No DB writes
+
+  - name: analyzeContactSheet.ts
+    purpose: >
+      Analyze contact sheet using AI vision to score, rank, and select top photos for carousel.
+    input:
+      - show_id (CLI arg)
+    steps:
+      - Load show + artist + photos from Supabase
+      - Compute contact sheet path and request Dropbox temporary link
+      - Call OpenAI Vision with:
+          - image: contact sheet URL
+          - list of filenames for the show
+          - clear instructions:
+              - assign overall_score (0–10)
+              - shot_type
+              - subject_summary
+              - rank_overall (unique)
+              - choose 6–10 top_picks
+      - Fuzzy match filenames from Vision → DB filenames (handles spaces, minor differences)
+      - Clear existing ai_score + scoring_meta for that show
+      - Update photos with:
+          - ai_score = overall_score
+          - scoring_meta = {
+              shot_type,
+              subject_summary,
+              rank_overall,
+              top_pick_rank (if in top_picks),
+              from_contact_sheet: true
+            }
+    output:
+      - photos.ai_score populated
+      - photos.scoring_meta populated
+
+  - name: generatePostCandidates.ts
+    purpose: >
+      Construct an ordered carousel, generate caption + hashtags, and insert a post_candidate.
+    modes:
+      - single-show: "ts-node ... generatePostCandidates.ts <show_id>"
+      - batch: no arg → process all shows that:
+          - have at least one photo with ai_score
+          - do not yet have a post_candidate
+    steps_per_show:
+      - Fetch show + artist
+      - Fetch all photos for show
+      - Filter to photos with ai_score
+      - Use pickPhotosForCarousel() to:
+          - prefer top_picks (by top_pick_rank)
+          - enforce MIN_PHOTOS = 6, MAX_PHOTOS = 10
+          - normalize shot_type
+          - ensure hero:
+              - prefer tight_artist as first frame
+          - ensure at least one wide_crowd in final set
+      - Call generateCaptionAndHashtags() with:
+          - artistName
+          - venue, city, showDate
+          - list of selected photos with shot_type + subject_summary
+      - Insert post_candidates row:
+          - show_id
+          - chosen_photo_ids (ordered)
+          - caption_draft
+          - hashtags
+          - status = "ready_for_review"
+          - proposed_post_time = null
+
+ai_models:
+  vision_analysis:
+    entry_point: analyzeContactSheet.ts
+    model: "gpt-4.1-mini" (vision)
+    input:
+      - contact_sheet_url
+      - list_of_filenames
+      - instructions for scoring/ranking
+    output_json:
+      - top_picks[]
+      - all_photos[]
+    goals:
+      - global ranking across the show
+      - diversity of shot types
+      - avoid near-duplicates
+
+  caption_generation:
+    entry_point: generatePostCandidates.ts
+    model: "gpt-4.1-mini"
+    input:
+      - artistName
+      - venue, city, showDate
+      - selected photo metadata (filename, shot_type, subject_summary)
+      - style constraints:
+          - relaxed, confident, observant
+          - non-cheesy, non-self-congratulatory
+          - neutral narrator tone
+          - end with "Photos by @mediabytb."
+    output_json:
+      - caption (string)
+      - hashtags (string)
+    status:
+      - v1: working but slightly verbose and “AI-scented”
+      - planned v2:
+          - send a subset of actual image URLs (2–3 key frames)
+          - apply secondary “compression” pass to trim fluff
+          - consider template-based scaffolding + light LLM edits
+
+workflows:
+  nightly_pipeline_vision (future):
+    description: >
+      Runs each night to bring any new shows from Dropbox all the way to post_candidates.
+    steps:
+      - syncDropbox.ts
+      - for each new/updated show:
+          - buildContactSheetForShow.ts <show_id>
+          - analyzeContactSheet.ts <show_id>
+          - generatePostCandidates.ts <show_id>
+
+  manual_per_show:
+    description: >
+      Current production workflow for a single show.
+    steps:
+      - npm run sync:dropbox
+      - npm run build:contact-sheet <show_id>
+      - npm run analyze:contact-sheet <show_id>
+      - npm run gen:post-candidates <show_id>
+      - npm run admin  # review in dashboard
+    result:
+      - post_candidates row ready for human review
+      - contact sheet available in Dropbox
+      - reviewable via admin dashboard
+
+roadmap:
+  sprint_1_caption_v2:
+    goals:
+      - More image-specific, grounded captions
+      - Less verbose, more “editorial”
+    ideas:
+      - send 2–3 key photo URLs along with summaries
+      - second “compress + de-cheese” pass
+      - optional short alt-captions for variation
+
+  sprint_2_review_dashboard:
+    goals:
+      - Simple UI for approving / tweaking post_candidates
+    features:
+      - show contact sheet + selected frames
+      - reorder photos
+      - edit caption + hashtags
+      - mark post_candidate as approved
+
+  sprint_3_export_and_posting:
+    goals:
+      - Make actually posting trivial
+    ideas:
+      - export zip: ordered photos + caption.txt + hashtags.txt
+      - integrate Instagram Graph API for scheduled auto-posting
+      - track posted status in post_candidates.status
+
+  sprint_4_quality_improvements:
+    ideas:
+      - avoid reusing same show/artist too frequently
+      - create multiple carousels for big shows (part 1, part 2)
+      - venue + promoter tagging via stored metadata
+      - genre-aware hashtags
+
+conventions:
+  shot_types:
+    - tight_artist
+    - full_body
+    - wide_crowd
+    - medium_crowd
+    - detail
+
+  carousel_rules:
+    hero_frame: prefer "tight_artist" with highest ai_score / best rank
+    length: 6–10 photos
+    diversity:
+      - at least one "wide_crowd"
+      - mix of artist-focused and crowd/venue shots
+    no_near_duplicates: preferred by vision ranking on contact sheet
