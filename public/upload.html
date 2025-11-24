@@ -465,6 +465,7 @@
         `).join('');
       }
 
+
       uploadForm.addEventListener('submit', async (e) => {
         e.preventDefault();
 
@@ -478,7 +479,7 @@
         formData.append('showDate', document.getElementById('showDate').value);
         formData.append('venue', document.getElementById('venue').value);
         formData.append('city', document.getElementById('city').value);
-        
+
         selectedFiles.forEach((file) => {
           formData.append('photos', file);
         });
@@ -488,27 +489,44 @@
         errorMessage.style.display = 'none';
 
         try {
+          // Start upload and get uploadId
           const response = await fetch('/api/upload-show', {
             method: 'POST',
             body: formData,
           });
-
           const result = await response.json();
-
-          if (!response.ok) {
+          if (!result.uploadId) {
             throw new Error(result.error || 'Upload failed');
           }
 
-          // Mark all steps complete
-          document.querySelectorAll('.progress-step').forEach(step => {
-            step.classList.add('complete');
-            step.querySelector('.spinner')?.remove();
-          });
+          // Listen for progress updates via SSE
+          const eventSource = new EventSource(`/api/upload-progress/${result.uploadId}`);
+          let redirectCandidateId = null;
 
-          // Redirect to admin with the new candidate
-          setTimeout(() => {
-            window.location.href = `/?candidateId=${result.candidateId}`;
-          }, 1000);
+
+          eventSource.onmessage = (event) => {
+            const progress = JSON.parse(event.data);
+            updateProgressUI(progress.step, progress.message);
+            if (progress.step === 7) {
+              eventSource.close();
+              // Redirect to dashboard with candidateId if available
+              setTimeout(() => {
+                if (progress.candidateId) {
+                  window.location.href = `/?candidateId=${progress.candidateId}`;
+                } else {
+                  window.location.href = '/';
+                }
+              }, 1200);
+            }
+          };
+
+          eventSource.onerror = (err) => {
+            eventSource.close();
+            errorMessage.textContent = 'Error receiving progress updates.';
+            errorMessage.style.display = 'block';
+            submitBtn.disabled = false;
+            progressSection.classList.remove('active');
+          };
 
         } catch (error) {
           console.error('Upload error:', error);
@@ -518,6 +536,53 @@
           progressSection.classList.remove('active');
         }
       });
+
+      function updateProgressUI(step, message) {
+        const steps = [
+          'step1', 'step2', 'step3', 'step4', 'step5', 'step6'
+        ];
+        steps.forEach((id, idx) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (idx < step) {
+            el.classList.add('complete');
+            el.classList.remove('active');
+            el.querySelector('.spinner')?.remove();
+          } else if (idx === step) {
+            el.classList.add('active');
+            el.classList.remove('complete');
+            if (!el.querySelector('.spinner')) {
+              const spinner = document.createElement('div');
+              spinner.className = 'spinner';
+              el.appendChild(spinner);
+            }
+          } else {
+            el.classList.remove('active', 'complete');
+            if (el.querySelector('.spinner')) el.querySelector('.spinner').remove();
+          }
+          // Optionally update status text
+          const status = el.querySelector('.progress-step-status');
+          if (status) status.textContent = message;
+        });
+
+        // Show message after upload step (step2) is complete
+        let uploadMsg = document.getElementById('uploadDoneMsg');
+        if (!uploadMsg) {
+          uploadMsg = document.createElement('div');
+          uploadMsg.id = 'uploadDoneMsg';
+          uploadMsg.style.margin = '18px 0';
+          uploadMsg.style.fontSize = '15px';
+          uploadMsg.style.color = '#10b981';
+          uploadMsg.style.display = 'none';
+          progressSection.parentNode.insertBefore(uploadMsg, progressSection.nextSibling);
+        }
+        if (step > 2) {
+          uploadMsg.textContent = '✅ Upload complete! You may safely leave this page while backend processing continues. Your show will appear in the dashboard once ready.';
+          uploadMsg.style.display = 'block';
+        } else {
+          uploadMsg.style.display = 'none';
+        }
+      }
 
       // Set default date to today
       document.getElementById('showDate').valueAsDate = new Date();

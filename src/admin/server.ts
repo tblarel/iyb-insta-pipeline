@@ -11,6 +11,19 @@ import { execSync } from 'child_process';
 const app = express();
 const PORT = process.env.ADMIN_PORT || 4000;
 
+// In-memory progress tracker
+type UploadProgress = { step: number; message: string; candidateId?: string };
+const uploadProgress: Record<string, UploadProgress> = {};
+const steps = [
+  'Creating Dropbox folder structure',
+  'Uploading photos',
+  'Saving to database',
+  'Building contact sheet',
+  'AI analysis & scoring',
+  'Generating post candidate',
+  'Complete',
+];
+
 // ESM dirname
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -356,6 +369,7 @@ app.patch('/api/post-candidates/:id', async (req, res) => {
     status,
     photo_adjustments,
     aspect_ratio,
+    show_date,
   } = req.body || {};
 
   const update: any = {};
@@ -377,11 +391,59 @@ app.patch('/api/post-candidates/:id', async (req, res) => {
     update.aspect_ratio = aspect_ratio;
   }
 
-  if (Object.keys(update).length === 0) {
-    return res.status(400).json({ error: 'No valid fields to update' });
+  // Unified show date update logic
+  let showDateChanged = false;
+  let showId = null;
+  let oldShowDate = null;
+  let newShowDate = null;
+  let venue = null;
+  let artistName = null;
+  let oldDropboxPath = null;
+  let newDropboxPath = null;
+
+  if (typeof show_date === 'string') {
+    // Fetch candidate to get show_id
+    const { data: candidate, error: candidateError } = await supabaseAdmin
+      .from('post_candidates')
+      .select('show_id')
+      .eq('id', id)
+      .single();
+    if (candidateError || !candidate) {
+      return res.status(404).json({ error: 'Candidate not found' });
+    }
+    showId = candidate.show_id;
+    // Fetch show details
+    const { data: show, error: showError } = await supabaseAdmin
+      .from('shows')
+      .select('id, show_date, venue, dropbox_path, artist_id')
+      .eq('id', showId)
+      .single();
+    if (showError || !show) {
+      return res.status(404).json({ error: 'Show not found' });
+    }
+    oldShowDate = show.show_date;
+    venue = show.venue;
+    oldDropboxPath = show.dropbox_path;
+    // Only update if changed
+    if (show_date !== oldShowDate) {
+      showDateChanged = true;
+      newShowDate = show_date;
+      // Fetch artist name
+      const { data: artist, error: artistError } = await supabaseAdmin
+        .from('artists')
+        .select('name')
+        .eq('id', show.artist_id)
+        .single();
+      if (artistError || !artist) {
+        return res.status(404).json({ error: 'Artist not found' });
+      }
+      artistName = artist.name;
+      newDropboxPath = `/${artistName}/${newShowDate} ${venue}`;
+    }
   }
 
   try {
+    // Update candidate fields
     const { data, error } = await supabaseAdmin
       .from('post_candidates')
       .update(update)
@@ -394,7 +456,52 @@ app.patch('/api/post-candidates/:id', async (req, res) => {
       return res.status(500).json({ error: error.message });
     }
 
-    res.json({ id: data?.id, updated: true });
+    // If show date changed, update show, rename Dropbox folder, update photo paths
+    if (showDateChanged && showId && newDropboxPath && oldDropboxPath) {
+      // Rename Dropbox folder
+      try {
+        await dbx.filesMoveV2({ from_path: oldDropboxPath, to_path: newDropboxPath, autorename: false });
+      } catch (err) {
+        return res.status(500).json({ error: 'Dropbox folder rename failed', details: err });
+      }
+      // Update show date and dropbox_path in DB
+      const { error: updateShowError } = await supabaseAdmin
+        .from('shows')
+        .update({ show_date: newShowDate, dropbox_path: newDropboxPath })
+        .eq('id', showId);
+      if (updateShowError) {
+        return res.status(500).json({ error: 'Failed to update show in DB', details: updateShowError });
+      }
+      // Update dropbox_path for all photos in this show
+      const { data: photos, error: photosError } = await supabaseAdmin
+        .from('photos')
+        .select('id, dropbox_path')
+        .eq('show_id', showId);
+      if (photosError) {
+        return res.status(500).json({ error: 'Failed to fetch photos for show', details: photosError });
+      }
+      if (Array.isArray(photos)) {
+        for (const photo of photos) {
+          let newPath = photo.dropbox_path;
+          if (typeof oldDropboxPath === 'string' && newPath.startsWith(oldDropboxPath)) {
+            newPath = newDropboxPath + newPath.slice(oldDropboxPath.length);
+          }
+          await supabaseAdmin
+            .from('photos')
+            .update({ dropbox_path: newPath })
+            .eq('id', photo.id);
+        }
+      }
+      // Regenerate caption for candidate (optional: call script)
+      try {
+        const { execSync } = require('child_process');
+        execSync(`npm run regen:caption ${id}`, { stdio: 'inherit' });
+      } catch (err) {
+        console.log('Caption regeneration failed:', err);
+      }
+    }
+
+    res.json({ id: data?.id, updated: true, show_date: showDateChanged ? newShowDate : undefined });
   } catch (err: any) {
     console.error('Unexpected error in PATCH /api/post-candidates/:id:', err);
     res.status(500).json({ error: 'Internal server error' });
@@ -576,136 +683,208 @@ function slugify(name: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+
+const { randomUUID } = crypto;
+
+
 app.post('/api/upload-show', upload.array('photos'), async (req, res) => {
-  try {
-    const { artistName, showDate, venue, city } = req.body;
-    const files = req.files as Express.Multer.File[];
+  // Generate a unique uploadId for this session
+  const uploadId = randomUUID();
+  uploadProgress[uploadId] = { step: 0, message: steps[0] };
 
-    if (!artistName || !showDate || !venue || !files || files.length === 0) {
-      return res.status(400).json({ error: 'Missing required fields' });
-    }
+  // Store files and fields in memory for background task
+  const { artistName, showDate, venue, city } = req.body;
+  const files = req.files as Express.Multer.File[];
 
-    console.log(`📤 Uploading new show: ${artistName} @ ${venue} (${showDate})`);
-    console.log(`   ${files.length} photo(s)`);
+  // Respond immediately with uploadId
+  res.status(200).json({ uploadId });
 
-    // 1. Upsert artist
-    const artistSlug = slugify(artistName);
-    const { data: artist, error: artistError } = await supabaseAdmin
-      .from('artists')
-      .upsert(
-        { name: artistName, slug: artistSlug },
-        { onConflict: 'slug' }
-      )
-      .select('*')
-      .eq('slug', artistSlug)
-      .single();
-
-    if (artistError || !artist) {
-      throw new Error(`Failed to create artist: ${artistError?.message}`);
-    }
-
-    // 2. Create Dropbox folder structure
-    const dropboxFolderPath = `/${artistName}/${showDate} ${venue}`;
-    console.log(`📁 Creating folder: ${dropboxFolderPath}`);
-
+  // Start background async task
+  (async () => {
     try {
-      await dbx.filesCreateFolderV2({ path: dropboxFolderPath });
-    } catch (err: any) {
-      if (err.error?.error['.tag'] !== 'path' || err.error?.error?.path['.tag'] !== 'conflict') {
-        throw err;
+      if (!artistName || !showDate || !venue || !files || files.length === 0) {
+        uploadProgress[uploadId] = { step: 0, message: 'Missing required fields' };
+        return;
       }
-      // Folder already exists, that's fine
+
+      // 1. Upsert artist
+      uploadProgress[uploadId] = { step: 0, message: steps[0] };
+      const artistSlug = slugify(artistName);
+      console.log(`[UPLOAD] Artist slug: ${artistSlug}`);
+      const { data: artist, error: artistError } = await supabaseAdmin
+        .from('artists')
+        .upsert(
+          { name: artistName, slug: artistSlug },
+          { onConflict: 'slug' }
+        )
+        .select('*')
+        .eq('slug', artistSlug)
+        .single();
+      if (artistError || !artist) {
+        uploadProgress[uploadId] = { step: 0, message: `Failed to create artist: ${artistError?.message}` };
+        return;
+      }
+
+      // 2. Create Dropbox folder structure
+      uploadProgress[uploadId] = { step: 1, message: steps[1] };
+      const dropboxFolderPath = `/${artistName}/${showDate} ${venue}`;
+      console.log(`[UPLOAD] Dropbox folder path: ${dropboxFolderPath}`);
+      // Ensure parent artist folder exists before creating show folder
+      const artistFolderPath = `/${artistName}`;
+      let artistFolderExists = false;
+      try {
+        const folderCheck = await dbx.filesListFolder({ path: artistFolderPath });
+        artistFolderExists = true;
+        console.log(`[UPLOAD] Artist folder exists: ${artistFolderPath}`);
+      } catch (listErr: any) {
+        if (listErr?.status === 409 && listErr?.error?.error?.['.tag'] === 'path') {
+          // Parent folder does not exist, create it
+          try {
+            await dbx.filesCreateFolderV2({ path: artistFolderPath });
+            console.log(`[UPLOAD] Created artist folder: ${artistFolderPath}`);
+            artistFolderExists = true;
+          } catch (createErr: any) {
+            const isArtistConflict = createErr?.status === 409 && createErr?.error?.error?.['.tag'] === 'path' && createErr?.error?.error?.path?.['.tag'] === 'conflict';
+            if (isArtistConflict) {
+              console.log(`[UPLOAD] Artist folder already exists after create attempt: ${artistFolderPath}`);
+              artistFolderExists = true;
+            } else {
+              console.log(`[UPLOAD] Failed to create artist folder:`, createErr);
+              uploadProgress[uploadId] = { step: 1, message: `Failed to create artist folder: ${createErr.message}` };
+              return;
+            }
+          }
+        } else {
+          console.log(`[UPLOAD] Error checking artist folder existence:`, listErr);
+        }
+      }
+      // Now create the show folder
+      try {
+        await dbx.filesCreateFolderV2({ path: dropboxFolderPath });
+        console.log(`[UPLOAD] Folder created: ${dropboxFolderPath}`);
+      } catch (err: any) {
+        // Dropbox SDK error for folder already exists (409)
+        const isConflict = err?.status === 409 && err?.error?.error?.['.tag'] === 'path' && err?.error?.error?.path?.['.tag'] === 'conflict';
+        if (isConflict) {
+          console.log(`[UPLOAD] Show folder already exists, continuing: ${dropboxFolderPath}`);
+        } else {
+          console.log(`[UPLOAD] Failed to create show folder:`, err);
+          uploadProgress[uploadId] = { step: 1, message: `Failed to create show folder: ${err.message}` };
+          return;
+        }
+      }
+
+      // 3. Upload photos to Dropbox
+      uploadProgress[uploadId] = { step: 2, message: steps[2] };
+      const uploadedPaths: string[] = [];
+      for (const file of files) {
+        const filePath = `${dropboxFolderPath}/${file.originalname}`;
+        await dbx.filesUpload({
+          path: filePath,
+          contents: file.buffer,
+          mode: { '.tag': 'overwrite' },
+          autorename: false,
+          mute: true,
+        });
+        uploadedPaths.push(filePath.toLowerCase());
+      }
+
+      // 4. Compute folder hash
+      uploadProgress[uploadId] = { step: 3, message: steps[3] };
+      const fileList = files.map(f => f.originalname).sort().join('|');
+      const folderHash = crypto.createHash('sha256').update(fileList).digest('hex').substring(0, 16);
+
+      // 5. Create show record
+      uploadProgress[uploadId] = { step: 4, message: steps[4] };
+      const { data: show, error: showError } = await supabaseAdmin
+        .from('shows')
+        .insert({
+          artist_id: artist.id,
+          show_date: showDate,
+          venue,
+          city: city || null,
+          dropbox_path: dropboxFolderPath.toLowerCase(),
+          dropbox_folder_hash: folderHash,
+        })
+        .select('*')
+        .single();
+      if (showError || !show) {
+        uploadProgress[uploadId] = { step: 4, message: `Failed to create show: ${showError?.message}` };
+        return;
+      }
+
+      // 6. Create photo records
+      uploadProgress[uploadId] = { step: 5, message: steps[5] };
+      const photoInserts = uploadedPaths.map((filePath) => ({
+        show_id: show.id,
+        filename: path.basename(filePath),
+        dropbox_path: filePath,
+      }));
+      const { error: photosError } = await supabaseAdmin
+        .from('photos')
+        .insert(photoInserts);
+      if (photosError) {
+        uploadProgress[uploadId] = { step: 5, message: `Failed to save photos: ${photosError.message}` };
+        return;
+      }
+
+      // 7. Run automated processing pipeline
+      uploadProgress[uploadId] = { step: 6, message: steps[6] };
+      try {
+        execSync(`npm run build:contact-sheet ${show.id}`, { stdio: 'inherit' });
+        execSync(`npm run analyze:contact-sheet ${show.id}`, { stdio: 'inherit' });
+        execSync(`npm run gen:post-candidates ${show.id}`, { stdio: 'inherit' });
+      } catch (processError: any) {
+        uploadProgress[uploadId] = { step: 6, message: `Processing failed: ${processError.message}` };
+        return;
+      }
+
+      // 8. Get the created post candidate
+      const { data: candidate } = await supabaseAdmin
+        .from('post_candidates')
+        .select('id')
+        .eq('show_id', show.id)
+        .single();
+
+      uploadProgress[uploadId] = { step: 7, message: 'Complete', candidateId: candidate?.id };
+      setTimeout(() => { delete uploadProgress[uploadId]; }, 60000);
+
+    } catch (err: any) {
+      uploadProgress[uploadId] = { step: 0, message: err.message || 'Upload failed' };
     }
-
-    // 3. Upload photos to Dropbox
-    console.log(`⬆️  Uploading ${files.length} photo(s) to Dropbox...`);
-    const uploadedPaths: string[] = [];
-
-    for (const file of files) {
-      const filePath = `${dropboxFolderPath}/${file.originalname}`;
-      await dbx.filesUpload({
-        path: filePath,
-        contents: file.buffer,
-        mode: { '.tag': 'overwrite' },
-        autorename: false,
-        mute: true,
-      });
-      uploadedPaths.push(filePath.toLowerCase());
-      console.log(`   ✓ ${file.originalname}`);
-    }
-
-    // 4. Compute folder hash
-    const fileList = files.map(f => f.originalname).sort().join('|');
-    const folderHash = crypto.createHash('sha256').update(fileList).digest('hex').substring(0, 16);
-
-    // 5. Create show record
-    const { data: show, error: showError } = await supabaseAdmin
-      .from('shows')
-      .insert({
-        artist_id: artist.id,
-        show_date: showDate,
-        venue,
-        city: city || null,
-        dropbox_path: dropboxFolderPath.toLowerCase(),
-        dropbox_folder_hash: folderHash,
-      })
-      .select('*')
-      .single();
-
-    if (showError || !show) {
-      throw new Error(`Failed to create show: ${showError?.message}`);
-    }
-
-    // 6. Create photo records
-    console.log(`💾 Saving ${files.length} photo(s) to database...`);
-    const photoInserts = uploadedPaths.map((filePath) => ({
-      show_id: show.id,
-      filename: path.basename(filePath),
-      dropbox_path: filePath,
-    }));
-
-    const { error: photosError } = await supabaseAdmin
-      .from('photos')
-      .insert(photoInserts);
-
-    if (photosError) {
-      throw new Error(`Failed to save photos: ${photosError.message}`);
-    }
-
-    console.log(`✅ Upload complete!`);
-    console.log(`🚀 Starting automated processing...`);
-
-    // 7. Run automated processing pipeline
-    try {
-      execSync(`npm run build:contact-sheet ${show.id}`, { stdio: 'inherit' });
-      execSync(`npm run analyze:contact-sheet ${show.id}`, { stdio: 'inherit' });
-      execSync(`npm run gen:post-candidates ${show.id}`, { stdio: 'inherit' });
-    } catch (processError) {
-      console.error('Processing failed:', processError);
-      throw new Error('Upload succeeded but processing failed. Check logs.');
-    }
-
-    // 8. Get the created post candidate
-    const { data: candidate } = await supabaseAdmin
-      .from('post_candidates')
-      .select('id')
-      .eq('show_id', show.id)
-      .single();
-
-    console.log(`🎉 Show uploaded and processed successfully!`);
-
-    res.json({
-      success: true,
-      showId: show.id,
-      candidateId: candidate?.id,
-      message: `Show uploaded and processed successfully!`,
-    });
-
-  } catch (err: any) {
-    console.error('Upload error:', err);
-    res.status(500).json({ error: err.message || 'Upload failed' });
-  }
+  })();
 });
+
+// SSE endpoint for upload progress
+app.get('/api/upload-progress/:uploadId', (req, res) => {
+  const { uploadId } = req.params;
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders();
+
+  let lastStep = -1;
+  const interval = setInterval(() => {
+    const progress = uploadProgress[uploadId];
+    if (progress && progress.step !== lastStep) {
+      res.write(`data: ${JSON.stringify(progress)}\n\n`);
+      lastStep = progress.step;
+      if (progress.step === 7) {
+        clearInterval(interval);
+        res.end();
+      }
+    }
+    if (!progress) {
+      clearInterval(interval);
+      res.end();
+    }
+  }, 500);
+
+  req.on('close', () => {
+    clearInterval(interval);
+  });
+});
+
 
 // ---------- Serve upload page ----------
 

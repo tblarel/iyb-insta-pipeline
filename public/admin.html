@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
   <head>
@@ -289,22 +290,30 @@
 
       .center-column {
         flex: 1;
-        min-width: 400px;
+        min-width: 0;
         border-right: none;
         padding: 12px 14px 14px;
         display: flex;
         flex-direction: column;
         position: relative;
+        box-sizing: border-box;
       }
 
       .right-column {
-        width: 340px;
-        min-width: 280px;
-        max-width: 500px;
-        padding: 12px 14px 14px;
+        width: 280px;
+        min-width: 200px;
+        max-width: 450px;
+        border-right: none;
+        position: relative;
+        background: linear-gradient(
+          180deg,
+          #090c14 0%,
+          #05070b 40%,
+          #05070b 100%
+        );
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        padding: 10px 12px;
       }
 
       .resize-handle {
@@ -314,20 +323,12 @@
         position: relative;
         flex-shrink: 0;
         transition: background 0.15s ease;
+        pointer-events: none;
       }
-
       .resize-handle:hover,
-      .resize-handle.dragging {
-        background: var(--accent);
-      }
-
-      .resize-handle::before {
-        content: '';
-        position: absolute;
-        left: -3px;
-        right: -3px;
-        top: 0;
-        bottom: 0;
+        .resize-handle.dragging {
+          background: var(--accent);
+          pointer-events: auto;
       }
 
       .section-card {
@@ -338,16 +339,38 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
+        width: 100%;
+        max-width: 900px;
+        margin-left: auto;
+        margin-right: auto;
+        box-sizing: border-box;
+        overflow: visible;
       }
 
       .section-header {
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
         align-items: center;
         font-size: 11px;
         color: var(--text-soft);
         text-transform: uppercase;
         letter-spacing: 0.09em;
+        gap: 8px;
+        min-width: 0;
+      }
+      .section-header > div {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        flex: 1 1 auto;
+      }
+      .section-header button {
+        flex-shrink: 0;
+        max-width: 160px;
+        min-width: 0;
+        white-space: nowrap;
       }
 
       .section-subtitle {
@@ -363,13 +386,20 @@
         min-height: 220px;
         padding: 8px;
         display: flex;
-        flex-wrap: wrap;
+        flex-direction: row;
         gap: 8px;
-        overflow-y: auto;
+        overflow-x: auto;
+        overflow-y: hidden;
+        width: 100%;
+        max-width: 900px;
+        margin-left: auto;
+        margin-right: auto;
+        box-sizing: border-box;
       }
 
       .photo-item {
-        width: 132px;
+        min-width: 132px;
+        max-width: 132px;
         border-radius: 10px;
         border: 1px solid var(--border-soft);
         background: #0c101c;
@@ -378,6 +408,7 @@
         flex-direction: column;
         gap: 4px;
         position: relative;
+        box-sizing: border-box;
       }
 
       .photo-item.dragging {
@@ -442,23 +473,23 @@
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
-        max-height: 300px;
+        height: 120px;
         overflow-y: auto;
+        overflow-x: hidden;
         padding-bottom: 4px;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
       }
 
       .add-strip-item {
-        width: 80px;
-        flex-shrink: 0;
-        border-radius: 8px;
-        background: #05070b;
-        border: 1px dashed var(--border-soft);
-        cursor: grab;
+        width: 340px;
+        min-width: 280px;
+        max-width: 500px;
+        padding: 12px 14px 14px;
         display: flex;
         flex-direction: column;
-        gap: 2px;
-        padding: 3px;
-        transition: all 0.2s;
+        gap: 12px;
       }
 
       .add-strip-item.dragging {
@@ -758,7 +789,7 @@
         max-height: 95vh;
         position: relative;
       }
-
+      
       .lightbox-img {
         max-width: 100%;
         max-height: 95vh;
@@ -874,9 +905,14 @@
 
       /* Instagram Preview */
       .insta-preview-container {
-        display: flex;
-        gap: 16px;
-        margin-bottom: 12px;
+  display: flex;
+  gap: 16px;
+  margin-bottom: 12px;
+  max-width: 900px;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+  box-sizing: border-box;
       }
 
       .insta-post-preview {
@@ -1390,15 +1426,32 @@
             <textarea id="hashtagsInput"></textarea>
           </div>
 
+
+
           <div class="section-card">
-            <div class="field-label">Proposed Post Time</div>
+            <div class="field-label">Show Date</div>
+            <input
+              type="date"
+              id="showDateInput"
+              style="border-radius: 10px; background: #05070b; color: #f4f6ff; padding: 8px 10px; font-size: 13px; border: 1px solid var(--border-soft); width: 100%;"
+            />
+            <div class="hint" style="margin-top: 6px">
+              Changing the show date will rename the Dropbox folder, update the database, and regenerate the caption if needed.
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="field-label">Proposed Post Date</div>
             <input
               type="datetime-local"
               id="postTimeInput"
             />
-            <div style="display: flex; gap: 6px; margin-top: 6px;">
-              <button id="setNowBtn" class="btn btn-ghost" style="flex: 1;">Now</button>
-              <button id="clearTimeBtn" class="btn btn-ghost" style="flex: 1;">Clear</button>
+            <div style="margin-top: 6px;">
+              <button id="setNowBtn" class="btn btn-ghost" style="margin-right: 6px;">Set to Now</button>
+              <button id="clearTimeBtn" class="btn btn-ghost">Clear</button>
+            </div>
+            <div class="hint" style="margin-top: 6px">
+              This is the date/time the post is scheduled to go live.
             </div>
           </div>
 
@@ -1472,36 +1525,56 @@
 
       const captionInput = document.getElementById('captionInput');
       const hashtagsInput = document.getElementById('hashtagsInput');
+  
+  
+      // Use a single reference for the proposed post time input
       const postTimeInput = document.getElementById('postTimeInput');
       const statusInput = document.getElementById('statusInput');
       const captionCharCounter = document.getElementById('captionCharCounter');
 
-      // Track changes to text inputs
-      hashtagsInput.addEventListener('input', () => hasUnsavedChanges = true);
-      postTimeInput.addEventListener('change', () => hasUnsavedChanges = true);
-      statusInput.addEventListener('change', () => hasUnsavedChanges = true);
 
-      // Post time helper buttons
-      document.getElementById('setNowBtn').addEventListener('click', () => {
-        const now = new Date();
-        // Format as YYYY-MM-DDTHH:MM for datetime-local input
-        const formatted = now.getFullYear() + '-' + 
-          String(now.getMonth() + 1).padStart(2, '0') + '-' + 
-          String(now.getDate()).padStart(2, '0') + 'T' + 
-          String(now.getHours()).padStart(2, '0') + ':' + 
-          String(now.getMinutes()).padStart(2, '0');
-        postTimeInput.value = formatted;
-        hasUnsavedChanges = true;
-      });
+      // Track changes to text inputs (with null checks)
+      if (hashtagsInput) hashtagsInput.addEventListener('input', () => hasUnsavedChanges = true);
+      if (postTimeInput) {
+        postTimeInput.addEventListener('change', () => {
+          hasUnsavedChanges = true;
+          console.log('[DEBUG] postTimeInput changed:', postTimeInput.value);
+        });
+        postTimeInput.addEventListener('input', () => {
+          console.log('[DEBUG] postTimeInput input:', postTimeInput.value);
+        });
+      }
+      if (statusInput) statusInput.addEventListener('change', () => hasUnsavedChanges = true);
 
-      document.getElementById('clearTimeBtn').addEventListener('click', () => {
-        postTimeInput.value = '';
-        hasUnsavedChanges = true;
-      });
+
+      // Post time helper buttons (with null checks)
+      const setNowBtn = document.getElementById('setNowBtn');
+      if (setNowBtn && postTimeInput) {
+        setNowBtn.addEventListener('click', () => {
+          const now = new Date();
+          // Format as YYYY-MM-DDTHH:MM for datetime-local input
+          const formatted = now.getFullYear() + '-' + 
+            String(now.getMonth() + 1).padStart(2, '0') + '-' + 
+            String(now.getDate()).padStart(2, '0') + 'T' + 
+            String(now.getMinutes()).padStart(2, '0');
+          postTimeInput.value = formatted;
+          hasUnsavedChanges = true;
+        });
+      }
+
+      const clearTimeBtn = document.getElementById('clearTimeBtn');
+      if (clearTimeBtn && postTimeInput) {
+        clearTimeBtn.addEventListener('click', () => {
+          postTimeInput.value = '';
+          hasUnsavedChanges = true;
+        });
+      }
 
       const saveBtn = document.getElementById('saveBtn');
       const lockBtn = document.getElementById('lockBtn');
       const deleteBtn = document.getElementById('deleteBtn');
+
+        // ...existing code...
 
       // Instagram caption limit is 2,200 characters
       const INSTAGRAM_CAPTION_LIMIT = 2200;
@@ -2415,9 +2488,12 @@
 
       async function loadCandidates() {
         try {
+          console.log('[NETWORK] Fetching /api/post-candidates');
           const res = await fetch('/api/post-candidates');
+          console.log('[NETWORK] Response status:', res.status);
           if (!res.ok) throw new Error('Failed to fetch candidates');
           const data = await res.json();
+          console.log('[NETWORK] Response data:', data);
           allCandidates = data || [];
 
           // Build venue filter options
@@ -2440,7 +2516,7 @@
 
           applyFilters();
         } catch (err) {
-          console.error(err);
+          console.error('[NETWORK] Error loading candidates:', err);
           candidateListEl.innerHTML =
             '<div class="empty-state">Error loading candidates.</div>';
         }
@@ -2482,11 +2558,11 @@
         addStripPhotosEl.innerHTML = '';
 
         captionInput.value = '';
-        updateCaptionCounter();
-        hashtagsInput.value = '';
-        postTimeInput.value = '';
-        statusInput.value = 'ready_for_review';
-        lockBtn.textContent = 'Lock In';
+  updateCaptionCounter();
+  hashtagsInput.value = '';
+  if (postTimeInput) postTimeInput.value = '';
+  statusInput.value = 'ready_for_review';
+  lockBtn.textContent = 'Lock In';
 
         try {
           const res = await fetch(`/api/post-candidates/${id}`);
@@ -2541,9 +2617,29 @@
             const dt = new Date(data.proposed_post_time);
             const iso = dt.toISOString();
             const value = iso.slice(0, 16);
-            postTimeInput.value = value;
+            if (postTimeInput) postTimeInput.value = value;
           } else {
-            postTimeInput.value = '';
+            if (postTimeInput) postTimeInput.value = '';
+          }
+
+          // Populate show date input with actual show date
+          if (data.show && data.show.show_date) {
+            const showDateInput = document.getElementById('showDateInput');
+            if (showDateInput) {
+              // Ensure value is YYYY-MM-DD
+              let showDate = data.show.show_date;
+              // If showDate is not in YYYY-MM-DD format, try to parse
+              if (showDate.length === 10 && showDate.match(/^\d{4}-\d{2}-\d{2}$/)) {
+                showDateInput.value = showDate;
+              } else {
+                // Try to parse and format
+                const dt = new Date(showDate);
+                if (!isNaN(dt)) {
+                  const formatted = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+                  showDateInput.value = formatted;
+                }
+              }
+            }
           }
 
           // Photos / carousel
@@ -2814,12 +2910,31 @@
         const hashtags = hashtagsInput.value;
         const status = statusInput.value;
 
-        const dtValue = postTimeInput.value;
-        const proposed_post_time = dtValue || null;
+        // Get proposed post time from the datepicker
+        let proposed_post_time = null;
+        if (postTimeInput && postTimeInput.value) {
+          if (postTimeInput.value.length === 10) {
+            proposed_post_time = postTimeInput.value + 'T12:00';
+            postTimeInput.value = proposed_post_time;
+            alert('You selected only a date. Defaulting time to 12:00 (noon). Time is required. All times are in your local browser timezone.');
+          } else {
+            proposed_post_time = postTimeInput.value;
+          }
+        } else {
+          proposed_post_time = currentDetail.proposed_post_time || null;
+        }
+        console.log('Proposed post time (save):', proposed_post_time);
 
-        const chosen_photo_ids = (currentDetail.photos || []).map(
-          (p) => p.id,
-        );
+        // Get show date from input
+        const showDateInput = document.getElementById('showDateInput');
+        let show_date = null;
+        if (showDateInput && showDateInput.value) {
+          show_date = showDateInput.value;
+        } else if (currentDetail.show && currentDetail.show.show_date) {
+          show_date = currentDetail.show.show_date;
+        }
+
+        const chosen_photo_ids = (currentDetail.photos || []).map((p) => p.id);
 
         const loadingOverlay = document.getElementById('centerLoadingOverlay');
         loadingOverlay.classList.add('show');
@@ -2827,6 +2942,7 @@
         console.log('💾 Saving candidate:');
         console.log('   imagePositions:', imagePositions);
         console.log('   currentAspectRatio:', currentAspectRatio);
+        console.log('   show_date:', show_date);
 
         try {
           const res = await fetch(`/api/post-candidates/${id}`, {
@@ -2840,6 +2956,7 @@
               chosen_photo_ids,
               photo_adjustments: imagePositions,
               aspect_ratio: currentAspectRatio,
+              show_date,
             }),
           });
 
@@ -2847,7 +2964,6 @@
           const data = await res.json();
 
           hasUnsavedChanges = false;
-          
           // refresh list for status changes
           await loadCandidates();
           await loadCandidateDetail(id);
